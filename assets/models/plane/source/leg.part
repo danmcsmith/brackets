@@ -1,0 +1,10 @@
+partdown 2
+part "Wheel strut" {
+  material "360 brass"
+  color "#c9983f"
+  made by bend
+  or made by print, material "PLA"
+  // One bent wire carries both wheels.
+  wire = tube(along: [[0, -44, -32], [0, -30, -32], [0, -13, 6], [0, 13, 6], [0, 30, -32], [0, 44, -32]], d: 3.6, bend: 4)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

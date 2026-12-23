@@ -1,0 +1,22 @@
+partdown 2
+part "Fuselage" {
+  material "Pine" (density: 0.0005 g/mm3)
+  color "#d8483a"
+  made by turn then carve then coat
+  or made by print, material "PLA"
+  param girth: length = 56 in 40..70 "Widest diameter"
+  // Round sections from tail to nose, with the tail lifted a little.
+  sketch s0 on yz(-128) { o = circle(d: 13, center: [0, 11]) }
+  sketch s1 on yz(-70) { o = circle(d: girth * 0.6, center: [0, 5]) }
+  sketch s2 on yz(0) { o = circle(d: girth * 0.96, center: [0, 0]) }
+  sketch s3 on yz(50) { o = circle(d: girth, center: [0, 0]) }
+  sketch s4 on yz(92) { o = circle(d: girth * 0.88, center: [0, 0]) }
+  hull = loft([s0, s1, s2, s3, s4])
+  // Softened ends, as if sanded by hand.
+  soft_nose = fillet(edges(hull.end), 5)
+  soft_tail = fillet(edges(hull.start), 3)
+  // The open cockpit behind the upper wing.
+  sketch pit on xy(60) { o = slot(from: [-36, 0], to: [-14, 0], width: 27) }
+  cockpit = cut(pit, depth: 51)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

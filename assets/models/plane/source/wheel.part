@@ -1,0 +1,13 @@
+partdown 2
+part "Button wheel" {
+  material "Horn" (density: 0.0013 g/mm3)
+  color "#4a3436"
+  made by turn then drill
+  or made by print, material "PLA"
+  // A coat button: raised rim, dished middle, four holes.
+  sketch half on xz { o = polygon([[0, -2.5], [15, -2.5], [17, -1], [17, 2.5], [15.5, 4], [13, 4], [11, 1.8], [0, 1.8]], corner: 0.7) }
+  sketch disc_half on xz { d = polygon([[0, -2.5], [15.5, -2.5], [17, -1], [17, 2.8], [15.6, 4], [13.2, 4], [11, 1.8], [0, 1.8]]) }
+  disc = revolve(disc_half, axis: y)
+  thread_holes = hole(disc.bottom, at: grid(center: [0, 0], count: [2, 2], step: [6.5, 6.5]), d: 3)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,10 @@
+partdown 2
+part "Strut" {
+  material "Beech" (density: 0.0007 g/mm3)
+  color "#a9743f"
+  made by saw
+  or made by print, material "PLA"
+  sketch o on xy { c = circle(d: 5) }
+  rod = extrude(o, 78)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

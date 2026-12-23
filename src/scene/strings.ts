@@ -1,0 +1,33 @@
+import * as THREE from 'three';
+
+/** One marionette string. It always ends above the top of the picture, however tall the window is. */
+export class Strings {
+  readonly group = new THREE.Group();
+  private readonly shape = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).translate(0, 0.5, 0);
+  private readonly material = new THREE.MeshStandardMaterial({ color: '#f6ead2', roughness: 0.8 });
+  private readonly strings: { mesh: THREE.Mesh; tie: THREE.Object3D; lean: number }[] = [];
+  private readonly low = new THREE.Vector3();
+  private readonly way = new THREE.Vector3();
+  private readonly up = new THREE.Vector3(0, 1, 0);
+
+  /** `lean` moves the hand that holds this string sideways, so that no two strings are quite parallel. */
+  add(tie: THREE.Object3D, lean: number) {
+    const mesh = new THREE.Mesh(this.shape, this.material);
+    mesh.castShadow = true;
+    mesh.frustumCulled = false;
+    this.group.add(mesh);
+    this.strings.push({ mesh, tie, lean });
+  }
+
+  update(holdAt: (z: number) => number, pixel: (z: number) => number) {
+    for (const { mesh, tie, lean } of this.strings) {
+      tie.getWorldPosition(this.low);
+      const hold = holdAt(this.low.z);
+      this.way.set(lean, hold - this.low.y, 0);
+      const length = this.way.length(), thick = Math.max(0.0085, pixel(this.low.z) * 0.6);
+      mesh.position.copy(this.low);
+      mesh.quaternion.setFromUnitVectors(this.up, this.way.divideScalar(length));
+      mesh.scale.set(thick, length, thick);
+    }
+  }
+}
