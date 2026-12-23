@@ -53,6 +53,8 @@ export function programme(scene: SceneName, stage: Stage): Slot[] {
   const small = Math.min(1, width / 4.5);
 
   if (wide) {
+    // Far enough apart that the rocket's strings pass beside the planet.
+    const rocketX = Math.max(0.262 * w, word.half + 0.75), planetX = Math.min(Math.max(0.405 * w, rocketX + 1.9), width / 2 - 0.95);
     switch (scene) {
       case 'sunrise': return [
         [['bluebird', { x: high(-0.27 * w, 2.5, 0.6, 0.8), y: 2.5, z: 0, size: 1, by: 'flight' }], null],
@@ -74,8 +76,8 @@ export function programme(scene: SceneName, stage: Stage): Slot[] {
       case 'night': return [
         [['stars', { x: 0, y: 0, z: 0, size: 1 }]],
         [['moon', { x: high(-0.285 * w, 2.25, 1.1, 1.2), y: 2.25, z: -0.7, size: 1 }]],
-        [['planet', { x: high(0.405 * w, 2.2, 0.7, 1.3), y: 2.2, z: -0.9, size: 0.85 }]],
-        [['rocket', { x: Math.max(0.262 * w, word.half + 0.75), y: -1.95, z: 0.2, size: 1 }]],
+        [['planet', { x: high(planetX, 2.2, 0.7, 1.3), y: 2.2, z: -0.9, size: 0.85 }]],
+        [['rocket', { x: rocketX, y: -1.95, z: 0.2, size: 1 }]],
         [['satellite', { x: -0.42 * w, y: -1.5, z: 0, size: 0.8 }], null],
         [['comet', { x: 0, y: 2.55, z: -1.75, size: 0.9, face: -1, by: 'flight', crossing: 34 }], null],
       ];
