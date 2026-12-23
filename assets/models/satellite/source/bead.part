@@ -1,0 +1,10 @@
+partdown 2
+part "Wooden bead" {
+  material "Beech" (density: 700 kg/m3)
+  color "#d8483a"
+  made by turn
+  or made by print, material "PLA"
+  sketch half on xz { o = polygon([[0, -2], [1.6, -2], [1.6, 14], [5, 16], [6.6, 20], [5, 24], [0, 26]]) }
+  bead = revolve(half, axis: y)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

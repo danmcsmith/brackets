@@ -5,10 +5,12 @@
 }
 
 :root {
-  /* Painted before any script runs. sky.ts keeps these in step with the scene. */
-  --sky-top: #6fb4e0;
-  --sky-middle: #98cdea;
-  --sky-bottom: #cfe8ee;
+  /* sky.ts sets these before the first paint, from the visitor's own clock. */
+  --sky-0: #6fb4e0;
+  --sky-1: #8ac5e7;
+  --sky-2: #9dd0eb;
+  --sky-3: #b0d9ec;
+  --sky-4: #c4e3ed;
   --ink: #12294a;
 }
 
@@ -23,7 +25,7 @@ body {
 body {
   position: fixed;
   inset: 0;
-  background: linear-gradient(var(--sky-top), var(--sky-middle) 50%, var(--sky-bottom));
+  background: linear-gradient(var(--sky-0), var(--sky-1) 33%, var(--sky-2) 55%, var(--sky-3) 72%, var(--sky-4) 90%);
 }
 
 #sky {
@@ -49,12 +51,14 @@ h1 {
   text-align: center;
   white-space: nowrap;
   color: var(--ink);
-  font: 400 min(clamp(2rem, 2.1rem + 6.2vw, 10rem), 16vw, 26vh) / 1 Caprasimo, Georgia, serif;
+  transition: color 1.2s;
+  font: 400 min(clamp(2rem, 2.1rem + 6.2vw, 10rem), 16vw, 17vh) / 1 Caprasimo, Georgia, serif;
   letter-spacing: -0.01em;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #sky {
+  #sky,
+  h1 {
     transition: none;
   }
 }

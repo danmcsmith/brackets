@@ -1,0 +1,11 @@
+partdown 2
+part "Card foot" {
+  material "Corrugated card" (density: 150 kg/m3)
+  color "#d8483a"
+  made by cut as "Cut card"
+  or made by print, material "PLA"
+  // One of three feet that the toy stands on.
+  sketch side_view on xz { o = path([20, 58], spline([[40, 40], [52, 8], [54, -26]]), spline([[46, -20], [38, -4], [20, 4]]), line([20, 58])) }
+  fin = extrude(side_view, 6, both: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

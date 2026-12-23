@@ -1,0 +1,13 @@
+partdown 2
+part "Rolled rim" {
+  material "Willow" (density: 0.00045 g/mm3)
+  color "#8a5a2e"
+  made by "weave by hand"
+  or made by print, material "PLA"
+  sketch outer on xy(-3.5) { o = rect(53, 53, corner: 14) }
+  ring = extrude(outer, 7)
+  soft = fillet(edges(ring.top, ring.sides) + edges(ring.bottom, ring.sides), 3)
+  sketch inner on xy(4) { o = rect(38, 38, corner: 8) }
+  mouth = cut(inner, depth: 12)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

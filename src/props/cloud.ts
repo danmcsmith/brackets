@@ -70,5 +70,7 @@ export function createCloud(craft: Craft, detail: number): Puppet {
     body.add(tie);
     return tie;
   });
-  return { body, ties };
+  return {
+    body, ties, sway: { x: 0.16, y: 0.07, turn: 0.09, nod: 0, roll: 0.022 }, rest: { turn: 0.12, nod: 0, roll: 0 },
+  };
 }

@@ -1,19 +1,12 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Craft } from '../craft/materials';
 import { panelOutline, runningStitch } from '../craft/stitches';
+import { loadModel } from './model';
 import type { Puppet } from './puppet';
 
 /** The propeller plane: modelled in 3D Builds, dressed here. Sizes match assets/models/plane/source. */
 export async function createPlane(craft: Craft): Promise<Puppet> {
-  const { scene } = await new GLTFLoader().loadAsync('/models/plane.glb');
-  const part = (name: string) => {
-    const found = scene.getObjectByName(name);
-    if (!(found instanceof THREE.Mesh)) throw new Error(`plane.glb has no part "${name}"`);
-    found.castShadow = found.receiveShadow = true;
-    return found as THREE.Mesh;
-  };
-
+  const { scene, part } = await loadModel('plane');
   const brass = craft.brass(), wood = craft.bareWood(), button = craft.button(), thread = craft.thread('#8c3b22');
   part('body').material = craft.paintedBody();
   part('nose').material = craft.cork();
@@ -48,6 +41,8 @@ export async function createPlane(craft: Craft): Promise<Puppet> {
   const axle = new THREE.Vector3(0, 1, 0);
   return {
     body, ties,
+    sway: { x: 0.2, y: 0.09, turn: 0.13, nod: 0.045, roll: 0.05 },
+    rest: { turn: 0.5, nod: 0.2, roll: 0.1 },
     // A draught catches the propeller: it never quite stops, and never runs at one speed.
     play(t) {
       propeller.quaternion.copy(rest).multiply(turn.setFromAxisAngle(axle, t * 2.4 + Math.sin(t * 0.37) * 2.2));

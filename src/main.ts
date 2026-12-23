@@ -1,11 +1,21 @@
-import { day, paintPage } from './scene/sky';
+import { createClock } from './time/clock';
+import { lookFor, paintPage } from './scene/sky';
 
-paintPage(day);
-
-const canvas = document.querySelector<HTMLCanvasElement>('#sky')!;
+const clock = createClock(location.search);
+const paint = () => paintPage(lookFor(clock.sun()));
+paint();
+setInterval(paint, clock.speed > 20 ? 100 : 1000);
 
 // The word and its gradient are already on screen. The theatre is an extra: if it can't start, nothing is missing.
-import('./scene/theatre')
-  .then(({ openTheatre }) => openTheatre(canvas, day))
-  .then(() => canvas.classList.add('ready'))
-  .catch(() => canvas.remove());
+const open = async () => {
+  const canvas = document.querySelector<HTMLCanvasElement>('#sky')!;
+  try {
+    const { openTheatre } = await import('./scene/theatre');
+    await openTheatre(canvas, clock);
+    canvas.classList.add('ready');
+  } catch {
+    canvas.remove();
+  }
+};
+if (document.readyState === 'loading') addEventListener('DOMContentLoaded', open);
+else void open();

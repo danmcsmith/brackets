@@ -9,7 +9,8 @@ interface Surface {
   repeat: number;
   /** How strongly the relief bends the light. */
   relief: number;
-  /** GLSL that may change `base` (colour) and `rough`. It can read `p` (position), `n` (normal) and `h` (height). */
+  /** GLSL that may change `base` (colour) and `rough`. It can read `p` (position), `n` (normal) and `h` (height),
+   *  and may set `lift` to raise or lower the surface. */
   paint?: string;
   /** Fuzz: fibres that stand up from the surface, in scene units. */
   pile?: { length: number; layers: number; cut: number };
@@ -55,7 +56,7 @@ function craft(material: THREE.MeshStandardMaterial, s: Surface, layers = 0) {
         vec4 tz = texture2D(uRelief, p.xy * uRepeat + .71);
         float h = tx.b * side.x + ty.b * side.y + tz.b * side.z;
         vec3 base = diffuseColor.rgb;
-        float rough = roughness;
+        float rough = roughness, lift = 0.;
         ${s.paint ?? ''}
         ${layers ? /* glsl */ `
         if (h < ${s.pile!.cut.toFixed(3)} + vLayer * ${(1 - s.pile!.cut).toFixed(3)} * .62) discard;
@@ -67,6 +68,11 @@ function craft(material: THREE.MeshStandardMaterial, s: Surface, layers = 0) {
           vec3 a = vec3((tx.xy * 2. - 1.) * uBump, 0.), b = vec3((ty.xy * 2. - 1.) * uBump, 0.), c = vec3((tz.xy * 2. - 1.) * uBump, 0.);
           vec3 bent = n + a.zyx * side.x + b.xzy * side.y + c.xyz * side.z;
           normal = normalize(normalMatrix * bent) * faceDirection;
+          ${s.paint?.includes('lift') ? /* glsl */ `
+          vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
+          vec3 r1 = cross(py, normal), r2 = cross(normal, px);
+          float det = dot(px, r1);
+          normal = normalize(abs(det) * normal - sign(det) * (dFdx(lift) * r1 + dFdy(lift) * r2));` : ''}
         }`);
   };
   material.customProgramCacheKey = () => `${s.paint ?? ''}|${layers}|${JSON.stringify(s.pile ?? 0)}`;
@@ -82,36 +88,92 @@ export function createCraft(pileScale: number) {
   /** Adds standing fibres to a mesh, as copies of its surface that each keep only the tips of the fibres. */
   const fuzz = (mesh: THREE.Mesh, colour: string, s: Surface) => {
     const layers = Math.round(s.pile!.layers * pileScale);
-    if (layers < 2) return;
+    if (layers < 2) return undefined;
     const shells = new THREE.InstancedMesh(mesh.geometry, craft(standard(colour, 1), s, layers), layers);
     for (let i = 0; i < layers; i++) shells.setMatrixAt(i, new THREE.Matrix4());
     shells.receiveShadow = true;
     shells.raycast = () => {};
     mesh.add(shells);
+    return shells;
   };
 
+  const FELT = 'base *= .74 + .5 * h; base *= .93 + .14 * noise3(p * 5.);';
   const surfaces = {
-    felt: {
-      texture: felt, repeat: 1.15, relief: 0.75,
-      paint: 'base *= .74 + .5 * h; base *= .93 + .14 * noise3(p * 5.);',
-      pile: { length: 0.013, layers: 6, cut: 0.42 },
-    },
+    felt: { texture: felt, repeat: 1.15, relief: 0.75, paint: FELT, pile: { length: 0.013, layers: 6, cut: 0.42 } },
     wool: {
       texture: wool, repeat: 0.85, relief: 1.1,
       paint: 'base *= .8 + .3 * h; base *= .95 + .1 * noise3(p * 3.);',
       pile: { length: 0.06, layers: 12, cut: 0.3 },
     },
   } satisfies Record<string, Surface>;
+  const WORN = 'base *= .86 + .28 * h; float bare = smoothstep(.76, .84, noise3(p * 5.) * .6 + noise3(p * 19.) * .3 + h * .25); base = mix(base, vec3(.62, .40, .20) * (.7 + .5 * h), bare); rough = mix(rough, .85, bare);';
 
   return {
-    dressFelt(mesh: THREE.Mesh, colour: string) {
-      mesh.material = craft(standard(colour, 0.95), surfaces.felt);
-      fuzz(mesh, colour, surfaces.felt);
+    /** Felt with its fuzz. `paint` may colour it in panels. `pile` is another surface to grow the fuzz from, and `fur` its length. */
+    dressFelt(mesh: THREE.Mesh, colour: string, { paint = '', pile, fur }: { paint?: string; pile?: THREE.BufferGeometry; fur?: number } = {}) {
+      const s = { ...surfaces.felt, paint: paint + FELT, pile: fur ? { length: fur, layers: 11, cut: 0.38 } : surfaces.felt.pile };
+      const skin = craft(standard(colour, 0.95), s);
+      mesh.material = skin;
+      const shells = fuzz(pile ? new THREE.Mesh(pile) : mesh, colour, s);
+      if (shells && pile) mesh.add(shells);
+      /** Dyes the felt. */
+      return (to: THREE.Color) => {
+        skin.color.copy(to);
+        if (shells) (shells.material as THREE.MeshStandardMaterial).color.copy(to);
+      };
     },
     dressWool(mesh: THREE.Mesh, colour: string) {
       mesh.material = craft(standard(colour, 1), surfaces.wool);
       fuzz(mesh, colour, surfaces.wool);
     },
+    /** Rows of knitting around the y axis of a ball. */
+    knit: () => craft(standard('#4f8f98', 0.95), {
+      texture: wool, repeat: 1.6, relief: 0.5,
+      paint: /* glsl */ `
+        float turnU = atan(p.z, p.x) * 11.5, slant = abs(fract(turnU) - .5);
+        float row = p.y * 17. + slant * 1.5, stitch = abs(fract(row) - .5) * 2., band = floor(row);
+        base = mix(base, vec3(.80, .42, .14), step(1.5, band) * step(band, 4.5));
+        base = mix(base, vec3(.62, .13, .08), step(-7.5, band) * step(band, -5.5));
+        float body = (1. - stitch * stitch) * (1. - pow(slant * 2., 6.)) * (1. - pow(1. - slant * 2., 8.));
+        lift = body * .022;
+        base *= .5 + .62 * body; base *= .85 + .3 * h;`,
+    }),
+    /** Crinkled kitchen foil. */
+    foil: (colour: string) => craft(standard(colour, 0.32, { metalness: 0.9, envMapIntensity: 1.5 }), {
+      texture: cork, repeat: 1.1, relief: 0.32, paint: 'rough = .24 + .2 * h;',
+    }),
+    paint: (colour: string) => craft(standard(colour, 0.5), { texture: wood, repeat: 1.1, relief: 0.6, paint: WORN }),
+    paper: (colour: string) => craft(standard(colour, 0.85, { side: THREE.DoubleSide }), {
+      texture: felt, repeat: 0.5, relief: 0.12, paint: 'base *= .95 + .1 * noise3(p * 6.);',
+    }),
+    /** Bare corrugated card, with the flutes showing on every edge that faces up. */
+    kraft: () => craft(standard('#c8965c', 0.9), {
+      texture: wood, repeat: 1.2, relief: 0.2,
+      paint: 'base *= .86 + .2 * h; float flute = .5 + .5 * sin(p.x * 62.); base *= mix(1., .55 + .55 * flute, smoothstep(.35, .7, abs(n.y)));',
+    }),
+    /** The planet's ring: card cut across its flutes, so that they fan out from the middle. */
+    ring: () => craft(standard('#c8965c', 0.9), {
+      texture: wood, repeat: 1.2, relief: 0.2,
+      paint: 'float flute = .5 + .5 * sin(atan(p.z, p.x) * 96.); base *= .72 + .38 * flute; lift = flute * .006; base *= .9 + .2 * h;',
+    }),
+    wicker: () => craft(standard('#b57c40', 0.8), {
+      texture: wood, repeat: 2, relief: 0.4,
+      paint: /* glsl */ `
+        float across = (abs(n.x) > abs(n.z) ? p.z : p.x) * 21., up = p.y * 30.;
+        float over = mod(floor(across) + floor(up), 2.);
+        float round0 = 1. - pow(abs(fract(up) - .5) * 2., 2.), arch = sin(fract(across) * 3.1416);
+        float body = round0 * mix(.55 + .2 * (1. - arch), .65 + .35 * arch, over);
+        lift = body * .016; base *= .35 + .85 * body;`,
+    }),
+    /** Blue foil in a painted wooden frame, for the satellite's panels. */
+    panel: () => craft(standard('#2f6299', 0.35, { envMapIntensity: 1.1 }), {
+      texture: wood, repeat: 1, relief: 0.15,
+      paint: /* glsl */ `
+        vec2 cell = abs(fract(vec2(p.x / .155, p.z / .2) + .5) - .5) * vec2(.155, .2);
+        float line = max(1. - smoothstep(.006, .010, min(cell.x, cell.y)), smoothstep(.283, .287, abs(p.x)));
+        line = max(line, smoothstep(.178, .182, abs(p.z)));
+        base *= .7 + .6 * noise3(p * vec3(9., 1., 9.)); base = mix(base, vec3(.74, .52, .22), line); rough = mix(rough, .6, line);`,
+    }),
     /** Red paint with a hand-painted cream stripe, rubbed through to pale wood here and there. */
     paintedBody: () => craft(standard('#cf3d2f', 0.46), {
       texture: wood, repeat: 0.8, relief: 0.7,
@@ -129,7 +191,7 @@ export function createCraft(pileScale: number) {
         if (p.y > .05 && (p.y < .12 || abs(n.y) < .3) && p.x < .0 && p.x > -.5 && abs(p.z) < .137) base = vec3(.13, .07, .04);
         rough = mix(rough, .85, bare);`,
     }),
-    bareWood: () => craft(standard('#a8713c', 0.7), {
+    bareWood: (colour = '#a8713c') => craft(standard(colour, 0.7), {
       texture: wood, repeat: 1.6, relief: 0.6, paint: 'base *= .6 + .75 * h;',
     }),
     cork: () => craft(standard('#c08a55', 0.92), {
@@ -151,7 +213,7 @@ export function createCraft(pileScale: number) {
       texture: wood, repeat: 1.4, relief: 0.18,
       paint: 'float dull = noise3(p * 7.); base *= .72 + .4 * dull; rough = .24 + .34 * dull;',
     }),
-    button: () => craft(standard('#3b2529', 0.28, { envMapIntensity: 0.9 }), {
+    button: (colour = '#3b2529') => craft(standard(colour, 0.28, { envMapIntensity: 0.9 }), {
       texture: wood, repeat: 1, relief: 0.08, paint: 'base *= .7 + .9 * noise3(p * vec3(9., 9., 3.));',
     }),
     thread: (colour: string) => standard(colour, 0.85),
