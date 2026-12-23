@@ -84,7 +84,7 @@ export function createLand(craft: Craft) {
   };
   const trees = ([[cone, -1, 0.9], [pompom, 0, 1.02], [cone, 0.93, 0.72]] as const).map(([make, x, size]) => {
     const tree = make();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.9, 12).translate(0, 0.1, 0), wood);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.67, 12).translate(0, 0.215, 0), wood);
     tree.add(trunk);
     tree.scale.setScalar(size);
     group.add(tree);
