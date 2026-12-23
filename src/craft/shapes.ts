@@ -3,7 +3,7 @@ import * as THREE from 'three';
 /** A flat sheet, such as felt or paper, cut to a shape and lying in x and y, with softly rounded edges. */
 export function sheet(shape: THREE.Shape, thick: number, soft = thick * 0.45) {
   return new THREE.ExtrudeGeometry(shape, {
-    depth: thick - soft * 2, bevelEnabled: true, bevelThickness: soft, bevelSize: soft, bevelOffset: -soft, bevelSegments: 3, curveSegments: 20,
+    depth: thick - soft * 2, bevelEnabled: true, bevelThickness: soft, bevelSize: soft, bevelOffset: -soft, bevelSegments: 5, curveSegments: 40,
   }).translate(0, 0, -thick / 2 + soft);
 }
 
@@ -17,13 +17,13 @@ export function cushion(radius: number, thick: number) {
     const r = radius * Math.sin(((steps - Math.abs(i)) / steps) * (Math.PI / 2));
     profile.push(new THREE.Vector2(Math.max(r, 0.0001), Math.sign(i) * cushionHeight(r, radius, thick)));
   }
-  return new THREE.LatheGeometry(profile, 72).rotateX(Math.PI / 2);
+  return new THREE.LatheGeometry(profile, 128).rotateX(Math.PI / 2);
 }
 
 /** A round shape turned about x, from points of [x, radius]. */
-export function turnedAlongX(points: [x: number, r: number][], sides = 28) {
+export function turnedAlongX(points: [x: number, r: number][], sides = 56) {
   const curve = new THREE.SplineCurve(points.map(([x, r]) => new THREE.Vector2(r, x)));
-  const profile = curve.getPoints(points.length * 6).map((p) => new THREE.Vector2(Math.max(p.x, 0.0001), p.y));
+  const profile = curve.getPoints(points.length * 10).map((p) => new THREE.Vector2(Math.max(p.x, 0.0001), p.y));
   return new THREE.LatheGeometry(profile, sides).rotateZ(-Math.PI / 2);
 }
 

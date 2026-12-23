@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { Craft } from '../craft/materials';
-import { runningStitch } from '../craft/stitches';
 import type { Puppet } from './puppet';
 
 // A stuffed cloud, shaped in code: soft lobes that melt together, pinched where the two halves are sewn.
@@ -50,14 +49,6 @@ export function createCloud(craft: Craft, detail: number): Puppet {
 
   const body = new THREE.Group();
   body.add(cloud);
-
-  // One line of big stitches round the front, holding the stuffing in.
-  const thread = craft.thread('#b08d5e');
-  const seam = Array.from({ length: 120 }, (_, i) => {
-    const a = (i / 120) * Math.PI * 2;
-    return surface(new THREE.Vector3(), d.set(Math.cos(a), Math.sin(a), 0.62).normalize()).clone().addScaledVector(d, 0.05);
-  });
-  body.add(runningStitch(seam, thread, { length: 0.13, gap: 0.085, thick: 0.018, seed: 5 }));
 
   const ties = [-0.55, 0.68].map((x) => {
     const tie = new THREE.Object3D();

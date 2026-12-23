@@ -59,7 +59,10 @@ function craft(material: THREE.MeshStandardMaterial, s: Surface, layers = 0) {
         float rough = roughness, lift = 0.;
         ${s.paint ?? ''}
         ${layers ? /* glsl */ `
-        if (h < ${s.pile!.cut.toFixed(3)} + vLayer * ${(1 - s.pile!.cut).toFixed(3)} * .62) discard;
+        // Each fibre fades over the width of a pixel, so that its edge is smooth.
+        float inside = h - ${s.pile!.cut.toFixed(3)} - vLayer * ${(1 - s.pile!.cut).toFixed(3)} * .62;
+        diffuseColor.a = clamp(inside / max(fwidth(h), .02) + .5, 0., 1.);
+        if (diffuseColor.a < .05) discard;
         base *= .72 + .4 * vLayer;` : ''}
         diffuseColor.rgb = base;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;')
@@ -89,7 +92,7 @@ export function createCraft(pileScale: number) {
   const fuzz = (mesh: THREE.Mesh, colour: string, s: Surface) => {
     const layers = Math.round(s.pile!.layers * pileScale);
     if (layers < 2) return undefined;
-    const shells = new THREE.InstancedMesh(mesh.geometry, craft(standard(colour, 1), s, layers), layers);
+    const shells = new THREE.InstancedMesh(mesh.geometry, craft(standard(colour, 1, { alphaToCoverage: true }), s, layers), layers);
     for (let i = 0; i < layers; i++) shells.setMatrixAt(i, new THREE.Matrix4());
     shells.receiveShadow = true;
     shells.raycast = () => {};
@@ -101,9 +104,9 @@ export function createCraft(pileScale: number) {
   const surfaces = {
     felt: { texture: felt, repeat: 1.15, relief: 0.75, paint: FELT, pile: { length: 0.013, layers: 6, cut: 0.42 } },
     wool: {
-      texture: wool, repeat: 0.85, relief: 1.1,
+      texture: wool, repeat: 1.35, relief: 0.9,
       paint: 'base *= .8 + .3 * h; base *= .95 + .1 * noise3(p * 3.);',
-      pile: { length: 0.06, layers: 12, cut: 0.3 },
+      pile: { length: 0.055, layers: 16, cut: 0.3 },
     },
   } satisfies Record<string, Surface>;
   const WORN = 'base *= .86 + .28 * h; float bare = smoothstep(.76, .84, noise3(p * 5.) * .6 + noise3(p * 19.) * .3 + h * .25); base = mix(base, vec3(.62, .40, .20) * (.7 + .5 * h), bare); rough = mix(rough, .85, bare);';
@@ -126,17 +129,22 @@ export function createCraft(pileScale: number) {
       mesh.material = craft(standard(colour, 1), surfaces.wool);
       fuzz(mesh, colour, surfaces.wool);
     },
-    /** Rows of knitting around the y axis of a ball. */
+    /** Rows of knitting around the y axis of a ball. The stitches are finer than a pixel in places,
+     *  so each pixel averages sixteen looks at the pattern. */
     knit: () => craft(standard('#4f8f98', 0.95), {
-      texture: wool, repeat: 1.6, relief: 0.5,
+      texture: wool, repeat: 1.6, relief: 0.35,
       paint: /* glsl */ `
-        float turnU = atan(p.z, p.x) * 11.5, slant = abs(fract(turnU) - .5);
-        float row = p.y * 17. + slant * 1.5, stitch = abs(fract(row) - .5) * 2., band = floor(row);
-        base = mix(base, vec3(.80, .42, .14), step(1.5, band) * step(band, 4.5));
-        base = mix(base, vec3(.62, .13, .08), step(-7.5, band) * step(band, -5.5));
-        float body = (1. - stitch * stitch) * (1. - pow(slant * 2., 6.)) * (1. - pow(1. - slant * 2., 8.));
-        lift = body * .022;
-        base *= .5 + .62 * body; base *= .85 + .3 * h;`,
+        vec3 sum = vec3(0.), stepX = dFdx(p), stepY = dFdy(p);
+        for (int i = 0; i < 16; i++) {
+          vec3 q = p + stepX * (float(i % 4) / 4. - .375) + stepY * (float(i / 4) / 4. - .375);
+          float slant = abs(fract(atan(q.z, q.x) * 5.7296) - .5);
+          float row = q.y * 9. + slant * 1.5, stitch = abs(fract(row) - .5) * 2., band = floor(row);
+          vec3 yarn = mix(base, vec3(.80, .42, .14), step(.5, band) * step(band, 2.5));
+          yarn = mix(yarn, vec3(.62, .13, .08), step(-4.5, band) * step(band, -3.5));
+          float body = (1. - stitch * stitch) * (1. - pow(slant * 2., 6.)) * (1. - pow(1. - slant * 2., 8.));
+          sum += yarn * (.42 + .78 * body);
+        }
+        base = sum / 16. * (.85 + .3 * h);`,
     }),
     /** Crinkled kitchen foil. */
     foil: (colour: string) => craft(standard(colour, 0.32, { metalness: 0.9, envMapIntensity: 1.5 }), {
@@ -154,7 +162,14 @@ export function createCraft(pileScale: number) {
     /** The planet's ring: card cut across its flutes, so that they fan out from the middle. */
     ring: () => craft(standard('#c8965c', 0.9), {
       texture: wood, repeat: 1.2, relief: 0.2,
-      paint: 'float flute = .5 + .5 * sin(atan(p.z, p.x) * 96.); base *= .72 + .38 * flute; lift = flute * .006; base *= .9 + .2 * h;',
+      paint: /* glsl */ `
+        float flute = 0.;
+        vec3 stepX = dFdx(p), stepY = dFdy(p);
+        for (int i = 0; i < 16; i++) {
+          vec3 q = p + stepX * (float(i % 4) / 4. - .375) + stepY * (float(i / 4) / 4. - .375);
+          flute += .5 + .5 * sin(atan(q.z, q.x) * 96.);
+        }
+        base *= (.72 + .38 * flute / 16.) * (.9 + .2 * h);`,
     }),
     wicker: () => craft(standard('#b57c40', 0.8), {
       texture: wood, repeat: 2, relief: 0.4,

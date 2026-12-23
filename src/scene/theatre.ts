@@ -61,8 +61,8 @@ export async function openTheatre(canvas: HTMLCanvasElement, clock: Clock) {
 
   const key = new THREE.DirectionalLight();
   key.castShadow = true;
-  key.shadow.mapSize.setScalar(modest ? 1024 : 2048);
-  key.shadow.radius = 5;
+  key.shadow.mapSize.setScalar(modest ? 1024 : 4096);
+  key.shadow.radius = modest ? 5 : 8;
   key.shadow.bias = -0.0006;
   key.shadow.normalBias = 0.03;
   const fill = new THREE.HemisphereLight();
@@ -74,16 +74,19 @@ export async function openTheatre(canvas: HTMLCanvasElement, clock: Clock) {
 
   // Puppets are made one at a time. Only those in the opening picture are waited for.
   const making = new Map<PropName, Promise<void>>();
+  let busy = 0;
   const make = (name: PropName) => {
     let made = making.get(name);
     if (!made) {
-      made = makers[name](craft, modest ? 96 : 160).then(async (puppet) => {
+      busy++;
+      made = makers[name](craft, modest ? 128 : 224).then(async (puppet) => {
         puppet.body.visible = true;
         await renderer.compileAsync(puppet.body, camera, scene);
         manager.add(name, puppet);
         scene.add(puppet.body);
         puppet.ties.forEach((tie) => strings.add(tie, puppet.body));
       });
+      made = made.finally(() => { busy--; });
       making.set(name, made);
       made.catch(() => {}); // one missing prop is no reason to stop the show
     }
@@ -92,12 +95,12 @@ export async function openTheatre(canvas: HTMLCanvasElement, clock: Clock) {
   const manager = new StageManager((name) => void make(name), clock.speed > 60 ? 2.5 : 1);
 
   const lens = new Lens(DISTANCE, true);
-  let quality = modest ? 1 : 2; // 2: everything, 1: fewer pixels, 0: no shallow focus either
+  let quality = 2; // 2: everything, 1: fewer pixels, 0: no shallow focus either
   let stage: Stage = { width: 16, wide: true, word: { half: 3, top: 1, bottom: -0.3 } };
 
   const resize = () => {
     const width = canvas.clientWidth || innerWidth, height = canvas.clientHeight || innerHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, [1, 1.5, 2][quality]!));
+    renderer.setPixelRatio(quality === 2 ? THREE.MathUtils.clamp(devicePixelRatio, 1.5, 2) : Math.min(devicePixelRatio, quality ? 1.5 : 1));
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -157,7 +160,7 @@ export async function openTheatre(canvas: HTMLCanvasElement, clock: Clock) {
   draw(t, 0, true);
   if (import.meta.env.DEV) Object.assign(window, { theatre: { draw, pose, make, makers, manager, camera, sun: sun.group, stop: () => renderer.setAnimationLoop(null), renderer } });
 
-  let before = 0, frames = 0, spent = 0, stalls = 0;
+  let before = 0, frames = 0, spent = 0, stalls = 0, slow = 0, was = 0, settled = false;
   const tick = (now: number) => {
     const step = (now - before) / 1000;
     before = now;
@@ -169,12 +172,19 @@ export async function openTheatre(canvas: HTMLCanvasElement, clock: Clock) {
     const dt = Math.min(step, 0.25);
     t += dt;
     draw(t, dt);
-    // Judge the speed two seconds at a time, and give something up if it falls behind.
+    // Judge the speed two seconds at a time, but never while a puppet is being made, which always costs a few frames.
+    if (busy) { frames = spent = 0; return; }
     frames++; spent += step;
-    if (spent > 2) {
-      if (frames / spent < (modest ? 33 : 50) && quality > 0) { quality--; resize(); }
-      frames = spent = 0;
-    }
+    if (spent < 2) return;
+    const speed = frames / spent;
+    frames = spent = 0;
+    if (was) {
+      // If giving up pixels made no difference, pixels were not the trouble: some browsers cap the frame rate to save power.
+      if (speed > 20 && speed < was * 1.15) { quality++; settled = true; resize(); }
+      was = 0;
+    } else if (!settled && quality > 0 && speed < (modest ? 33 : 50)) {
+      if (++slow > 1) { slow = 0; was = speed; quality--; resize(); }
+    } else slow = 0;
   };
 
   // Without motion, the picture is a still for the time of day, renewed once a minute.

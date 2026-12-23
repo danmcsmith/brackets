@@ -1,13 +1,12 @@
 import * as THREE from 'three';
 import type { Craft } from '../craft/materials';
-import { panelOutline, runningStitch } from '../craft/stitches';
 import { loadModel } from './model';
 import type { Puppet } from './puppet';
 
 /** The propeller plane: modelled in 3D Builds, dressed here. Sizes match assets/models/plane/source. */
 export async function createPlane(craft: Craft): Promise<Puppet> {
   const { scene, part } = await loadModel('plane');
-  const brass = craft.brass(), wood = craft.bareWood(), button = craft.button(), thread = craft.thread('#8c3b22');
+  const brass = craft.brass(), wood = craft.bareWood(), button = craft.button();
   part('body').material = craft.paintedBody();
   part('nose').material = craft.cork();
   part('fin').material = craft.card();
@@ -15,15 +14,7 @@ export async function createPlane(craft: Craft): Promise<Puppet> {
   for (const name of ['wheel_l', 'wheel_r']) part(name).material = button;
   for (const name of ['leg', 'propeller', 'eye_left', 'eye_right', 'eye_tail']) part(name).material = brass;
 
-  for (const [name, chord, span, corner] of [
-    ['wing_upper', 0.62, 2.68, 0.26], ['wing_lower', 0.54, 2.24, 0.227], ['tailplane', 0.34, 0.92, 0.143],
-  ] as const) {
-    const wing = part(name);
-    craft.dressFelt(wing, '#dda93f');
-    for (const y of [0.056, -0.056]) {
-      wing.add(runningStitch(panelOutline(chord, span, corner, 0.075, y), thread, { seed: name.length }));
-    }
-  }
+  for (const name of ['wing_upper', 'wing_lower', 'tailplane']) craft.dressFelt(part(name), '#dda93f', { fur: 0.008 });
 
   const body = new THREE.Group();
   // The plane turns about a point near its middle, between the wings.

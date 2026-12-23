@@ -11,7 +11,7 @@ if (!name) throw new Error('Usage: node scripts/stl-to-glb.mjs <model>');
 const dir = new URL(`../assets/models/${name}/`, import.meta.url);
 const SCALE = 0.01;
 const CREASE = Math.cos((38 * Math.PI) / 180);
-const MAX_ERROR = 0.0007; // scene units: under a tenth of a millimetre on the model
+const MAX_ERROR = 0.0003; // scene units: well under a pixel, so no curve shows its corners
 
 const toYUp = ([x, y, z]) => [x, z, -y];
 
@@ -58,12 +58,12 @@ function smooth({ pos, index }) {
       if (own[0] * unit[0] + own[1] * unit[1] + own[2] * unit[2] > CREASE) for (let k = 0; k < 3; k++) sum[k] += n[k];
     }
     const len = Math.hypot(...sum) || 1;
-    const q = sum.map((x) => Math.max(-127, Math.min(127, Math.round((x / len) * 127))));
+    const q = sum.map((x) => Math.round((x / len) * 32767));
     const key = `${id}|${q}`;
     if (!seen.has(key)) { seen.set(key, outPos.length / 3); outPos.push(...at(id)); outNormal.push(...q, 0); }
     outIndex.push(seen.get(key));
   }
-  return { pos: new Float32Array(outPos), normal: new Int8Array(outNormal), index: new Uint16Array(outIndex) };
+  return { pos: new Float32Array(outPos), normal: new Int16Array(outNormal), index: new Uint16Array(outIndex) };
 }
 
 await MeshoptSimplifier.ready;
@@ -80,7 +80,7 @@ for (const part of new Set(placements.map((p) => p.part))) {
   if (m.pos.length / 3 > 65535) throw new Error(`${part} has too many vertices`);
   const prim = doc.createPrimitive()
     .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(m.pos).setBuffer(buffer))
-    .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setNormalized(true).setArray(new Int8Array(m.normal.filter((_, i) => i % 4 !== 3))).setBuffer(buffer))
+    .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setNormalized(true).setArray(new Int16Array(m.normal.filter((_, i) => i % 4 !== 3))).setBuffer(buffer))
     .setIndices(doc.createAccessor().setType('SCALAR').setArray(m.index).setBuffer(buffer));
   meshes.set(part, doc.createMesh(part).addPrimitive(prim));
   console.log(part.padEnd(12), `${raw.index.length / 3} -> ${m.index.length / 3} triangles`);
