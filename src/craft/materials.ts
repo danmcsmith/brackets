@@ -129,17 +129,22 @@ export function createCraft(pileScale: number) {
       mesh.material = craft(standard(colour, 1), surfaces.wool);
       fuzz(mesh, colour, surfaces.wool);
     },
-    /** Rows of knitting around the y axis of a ball. */
+    /** Rows of knitting around the y axis of a ball. The stitches are finer than a pixel in places,
+     *  so each pixel averages sixteen looks at the pattern. */
     knit: () => craft(standard('#4f8f98', 0.95), {
-      texture: wool, repeat: 1.6, relief: 0.5,
+      texture: wool, repeat: 1.6, relief: 0.35,
       paint: /* glsl */ `
-        float turnU = atan(p.z, p.x) * 11.5, slant = abs(fract(turnU) - .5);
-        float row = p.y * 17. + slant * 1.5, stitch = abs(fract(row) - .5) * 2., band = floor(row);
-        base = mix(base, vec3(.80, .42, .14), step(1.5, band) * step(band, 4.5));
-        base = mix(base, vec3(.62, .13, .08), step(-7.5, band) * step(band, -5.5));
-        float body = (1. - stitch * stitch) * (1. - pow(slant * 2., 6.)) * (1. - pow(1. - slant * 2., 8.));
-        lift = body * .022;
-        base *= .5 + .62 * body; base *= .85 + .3 * h;`,
+        vec3 sum = vec3(0.), stepX = dFdx(p), stepY = dFdy(p);
+        for (int i = 0; i < 16; i++) {
+          vec3 q = p + stepX * (float(i % 4) / 4. - .375) + stepY * (float(i / 4) / 4. - .375);
+          float slant = abs(fract(atan(q.z, q.x) * 5.7296) - .5);
+          float row = q.y * 9. + slant * 1.5, stitch = abs(fract(row) - .5) * 2., band = floor(row);
+          vec3 yarn = mix(base, vec3(.80, .42, .14), step(.5, band) * step(band, 2.5));
+          yarn = mix(yarn, vec3(.62, .13, .08), step(-4.5, band) * step(band, -3.5));
+          float body = (1. - stitch * stitch) * (1. - pow(slant * 2., 6.)) * (1. - pow(1. - slant * 2., 8.));
+          sum += yarn * (.42 + .78 * body);
+        }
+        base = sum / 16. * (.85 + .3 * h);`,
     }),
     /** Crinkled kitchen foil. */
     foil: (colour: string) => craft(standard(colour, 0.32, { metalness: 0.9, envMapIntensity: 1.5 }), {
@@ -157,7 +162,14 @@ export function createCraft(pileScale: number) {
     /** The planet's ring: card cut across its flutes, so that they fan out from the middle. */
     ring: () => craft(standard('#c8965c', 0.9), {
       texture: wood, repeat: 1.2, relief: 0.2,
-      paint: 'float flute = .5 + .5 * sin(atan(p.z, p.x) * 96.); base *= .72 + .38 * flute; lift = flute * .006; base *= .9 + .2 * h;',
+      paint: /* glsl */ `
+        float flute = 0.;
+        vec3 stepX = dFdx(p), stepY = dFdy(p);
+        for (int i = 0; i < 16; i++) {
+          vec3 q = p + stepX * (float(i % 4) / 4. - .375) + stepY * (float(i / 4) / 4. - .375);
+          flute += .5 + .5 * sin(atan(q.z, q.x) * 96.);
+        }
+        base *= (.72 + .38 * flute / 16.) * (.9 + .2 * h);`,
     }),
     wicker: () => craft(standard('#b57c40', 0.8), {
       texture: wood, repeat: 2, relief: 0.4,
