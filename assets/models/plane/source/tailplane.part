@@ -8,7 +8,7 @@ part "tailplane" {
   param chord: length = 34 "Front to back"
   // A stuffed felt panel with round tips.
   sketch plan on xy { o = rect(chord, span, corner: chord * 0.42) }
-  panel = extrude(plan, 10, both: true)
-  puffed = fillet(edges(panel.top, panel.sides) + edges(panel.bottom, panel.sides), 4.6)
+  panel = extrude(plan, 6.6, both: true)
+  puffed = fillet(edges(panel.top, panel.sides) + edges(panel.bottom, panel.sides), 3)
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
 }

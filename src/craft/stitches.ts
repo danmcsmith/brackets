@@ -19,15 +19,3 @@ export function runningStitch(
   stitches.castShadow = stitches.receiveShadow = true;
   return stitches;
 }
-
-/** The outline of a panel with round corners, flat in x and z at height y. */
-export function panelOutline(chord: number, span: number, corner: number, inset: number, y: number) {
-  const w = chord / 2 - inset, l = span / 2 - inset, r = Math.max(0.01, corner - inset), points: THREE.Vector3[] = [];
-  for (const [sx, sz, from] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]] as const) {
-    for (let i = 0; i <= 5; i++) {
-      const a = (from + i / 5) * (Math.PI / 2);
-      points.push(new THREE.Vector3(sx * (w - r) + Math.cos(a) * r, y, sz * (l - r) + Math.sin(a) * r));
-    }
-  }
-  return points;
-}

@@ -75,7 +75,7 @@ export function createLand(craft: Craft) {
   };
   const pompom = () => {
     const tree = new THREE.Group();
-    const wool = new THREE.Mesh(new THREE.SphereGeometry(0.44, 40, 28));
+    const wool = new THREE.Mesh(new THREE.SphereGeometry(0.44, 72, 48));
     treeDyes.push(craft.dressFelt(wool, '#ffffff', { fur: 0.05 }));
     wool.position.y = 0.95;
     wool.scale.y = 1.12;

@@ -5,6 +5,6 @@ part "Strut" {
   made by saw
   or made by print, material "PLA"
   sketch o on xy { c = circle(d: 5) }
-  rod = extrude(o, 78)
+  rod = extrude(o, 74)
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
 }

@@ -5,7 +5,7 @@ import type { Puppet } from './puppet';
 
 /** A ball of wool with a tail of felt ribbons. It flies along +x. */
 export function createComet(craft: Craft): Puppet {
-  const body = new THREE.Group(), ball = new THREE.Mesh(new THREE.SphereGeometry(0.26, 40, 28));
+  const body = new THREE.Group(), ball = new THREE.Mesh(new THREE.SphereGeometry(0.26, 64, 44));
   craft.dressWool(ball, '#f0c868');
   body.add(ball);
   const ribbons = ['#f1e2c0', '#e2973c', '#c9d6e8', '#cf5a3c'].map((colour, i) => {

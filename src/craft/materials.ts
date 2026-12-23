@@ -59,7 +59,10 @@ function craft(material: THREE.MeshStandardMaterial, s: Surface, layers = 0) {
         float rough = roughness, lift = 0.;
         ${s.paint ?? ''}
         ${layers ? /* glsl */ `
-        if (h < ${s.pile!.cut.toFixed(3)} + vLayer * ${(1 - s.pile!.cut).toFixed(3)} * .62) discard;
+        // Each fibre fades over the width of a pixel, so that its edge is smooth.
+        float inside = h - ${s.pile!.cut.toFixed(3)} - vLayer * ${(1 - s.pile!.cut).toFixed(3)} * .62;
+        diffuseColor.a = clamp(inside / max(fwidth(h), .02) + .5, 0., 1.);
+        if (diffuseColor.a < .05) discard;
         base *= .72 + .4 * vLayer;` : ''}
         diffuseColor.rgb = base;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;')
@@ -89,7 +92,7 @@ export function createCraft(pileScale: number) {
   const fuzz = (mesh: THREE.Mesh, colour: string, s: Surface) => {
     const layers = Math.round(s.pile!.layers * pileScale);
     if (layers < 2) return undefined;
-    const shells = new THREE.InstancedMesh(mesh.geometry, craft(standard(colour, 1), s, layers), layers);
+    const shells = new THREE.InstancedMesh(mesh.geometry, craft(standard(colour, 1, { alphaToCoverage: true }), s, layers), layers);
     for (let i = 0; i < layers; i++) shells.setMatrixAt(i, new THREE.Matrix4());
     shells.receiveShadow = true;
     shells.raycast = () => {};
@@ -101,9 +104,9 @@ export function createCraft(pileScale: number) {
   const surfaces = {
     felt: { texture: felt, repeat: 1.15, relief: 0.75, paint: FELT, pile: { length: 0.013, layers: 6, cut: 0.42 } },
     wool: {
-      texture: wool, repeat: 0.85, relief: 1.1,
+      texture: wool, repeat: 1.35, relief: 0.9,
       paint: 'base *= .8 + .3 * h; base *= .95 + .1 * noise3(p * 3.);',
-      pile: { length: 0.06, layers: 12, cut: 0.3 },
+      pile: { length: 0.055, layers: 16, cut: 0.3 },
     },
   } satisfies Record<string, Surface>;
   const WORN = 'base *= .86 + .28 * h; float bare = smoothstep(.76, .84, noise3(p * 5.) * .6 + noise3(p * 19.) * .3 + h * .25); base = mix(base, vec3(.62, .40, .20) * (.7 + .5 * h), bare); rough = mix(rough, .85, bare);';

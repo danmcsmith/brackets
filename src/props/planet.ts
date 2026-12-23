@@ -6,7 +6,7 @@ import type { Puppet } from './puppet';
 /** A knitted ball with a ring cut from corrugated card. */
 export function createPlanet(craft: Craft): Puppet {
   const body = new THREE.Group(), tilted = new THREE.Group();
-  tilted.add(new THREE.Mesh(new THREE.SphereGeometry(0.66, 72, 48), craft.knit()));
+  tilted.add(new THREE.Mesh(new THREE.SphereGeometry(0.66, 128, 80), craft.knit()));
   const band = new THREE.Shape().absarc(0, 0, 1.2, 0, Math.PI * 2);
   band.holes.push(new THREE.Path().absarc(0, 0, 0.88, 0, Math.PI * 2, true));
   const card = new THREE.ExtrudeGeometry(band, { depth: 0.05, bevelEnabled: false, curveSegments: 72 }).translate(0, 0, -0.025).rotateX(Math.PI / 2);
