@@ -1,0 +1,15 @@
+partdown 2
+part "Nose cap" {
+  material "Pine" (density: 500 kg/m3)
+  color "#d8483a"
+  made by turn then coat
+  or made by print, material "PLA"
+  // A blunt, rounded cap, like the end of a crayon.
+  sketch s0 on xy(0) { o = circle(d: 55) }
+  sketch s1 on xy(22) { o = circle(d: 44) }
+  sketch s2 on xy(42) { o = circle(d: 27) }
+  sketch s3 on xy(54) { o = circle(d: 13) }
+  form = loft([s0, s1, s2, s3])
+  tip = fillet(edges(form.end), 5)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

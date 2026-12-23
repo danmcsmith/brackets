@@ -1,0 +1,11 @@
+partdown 2
+part "Card box" {
+  material "Corrugated card" (density: 150 kg/m3)
+  color "#c08a52"
+  made by fold as "Folded card"
+  or made by print, material "PLA"
+  sketch plan on xy(-24) { o = rect(38, 38, corner: 3) }
+  box = extrude(plan, 48)
+  soft = fillet(edges(box.top, box.sides) + edges(box.bottom, box.sides), 2)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,18 @@
+partdown 2
+part "Propeller" {
+  material "360 brass"
+  color "#c9983f"
+  made by cast then grind
+  or made by print, material "PLA"
+  param reach: length = 50 in 35..65 "Blade length"
+  sketch hub_plan on xy(-4) { c = circle(d: 15) }
+  hub = extrude(hub_plan, 9)
+  dome = fill(hub.end, bulge: 0.8)
+  // One blade, flatter toward its tip.
+  sketch root on yz(3) { o = turn(ellipse(8, 5), 50 deg) }
+  sketch middle on yz(reach * 0.6) { o = turn(ellipse(17, 3.4), 30 deg) }
+  sketch tip on yz(reach) { o = turn(ellipse(9, 2.2), 20 deg) }
+  blade = loft([root, middle, tip])
+  other_blade = spin(blade, count: 2, about: z)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

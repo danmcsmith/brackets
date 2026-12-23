@@ -1,0 +1,13 @@
+partdown 2
+part "Basket" {
+  material "Willow" (density: 0.00045 g/mm3)
+  color "#b07a43"
+  made by "weave by hand"
+  or made by print, material "PLA"
+  // Woven, a little wider at the top, hollow inside.
+  sketch s0 on xy(0) { o = rect(36, 36, corner: 9) }
+  sketch s1 on xy(36) { o = rect(46, 46, corner: 11) }
+  form = loft([s0, s1])
+  hollow = shell(open: form.end, wall: 4)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

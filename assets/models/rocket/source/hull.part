@@ -1,0 +1,15 @@
+partdown 2
+part "Reel hull" {
+  material "Pine" (density: 500 kg/m3)
+  color "#f4e6c8"
+  made by turn then coat
+  or made by print, material "PLA"
+  // A long wooden cotton reel, fullest above the middle.
+  sketch s0 on xy(0) { o = circle(d: 46) }
+  sketch s1 on xy(40) { o = circle(d: 62) }
+  sketch s2 on xy(85) { o = circle(d: 66) }
+  sketch s3 on xy(130) { o = circle(d: 54) }
+  form = loft([s0, s1, s2, s3])
+  soft = fillet(edges(form.start), 3)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,11 @@
+partdown 2
+part "Felt flame" {
+  material "Wool felt" (density: 200 kg/m3)
+  color "#e9a23c"
+  made by cut
+  or made by print, material "PLA"
+  // A flat felt tongue; two of them cross.
+  sketch shape on xz { o = path([15, 0], spline([[19, -16], [15, -34], [9, -50]]), line([4, -34]), line([0, -62]), line([-5, -34]), line([-10, -48]), spline([[-15, -32], [-19, -16], [-15, 0]]), line([15, 0])) }
+  tongue = extrude(shape, 5, both: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

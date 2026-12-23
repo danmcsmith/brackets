@@ -1,0 +1,10 @@
+partdown 2
+part "Brass skirt" {
+  material "360 brass" (density: 8500 kg/m3)
+  color "#c9983f"
+  made by turn
+  or made by print, material "PLA"
+  sketch half on xz { o = polygon([[0, 0], [17, 0], [21, -12], [17, -12], [13, -4], [0, -4]]) }
+  skirt = revolve(half, axis: y)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

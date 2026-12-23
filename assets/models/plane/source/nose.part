@@ -1,0 +1,12 @@
+partdown 2
+part "Cork nose" {
+  material "Cork" (density: 0.0002 g/mm3)
+  color "#c69463"
+  made by turn
+  or made by print, material "PLA"
+  // A tapered bottle cork.
+  sketch half on xz { o = polygon([[0, 0], [21, 0], [14.5, 20], [0, 20]]) }
+  cork = revolve(half, axis: y)
+  soft = fillet(edges(cork, circular), 2)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,10 @@
+partdown 2
+part "Bottle-cap dish" {
+  material "360 brass" (density: 8500 kg/m3)
+  color "#c9983f"
+  made by turn
+  or made by print, material "PLA"
+  sketch half on xz { o = polygon([[0, 0], [10, 2], [20, 8], [25, 15], [23, 16], [18, 10.5], [9, 5], [0, 3.4]]) }
+  dish = revolve(half, axis: y)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

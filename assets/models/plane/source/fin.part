@@ -1,0 +1,11 @@
+partdown 2
+part "Tail fin" {
+  material "Corrugated card" (density: 0.00015 g/mm3)
+  color "#f4e6c8"
+  made by cut as "Cut card"
+  or made by print, material "PLA"
+  // One cut card shape, standing on the tail.
+  sketch side_view on xz { o = path([26, 0], line([-20, 0]), spline([[-30, 24], [-27, 45], [-14, 49]]), spline([[2, 38], [12, 16], [26, 0]])) }
+  fin = extrude(side_view, 5, both: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,64 @@
+@font-face {
+  font-family: Caprasimo;
+  src: url('/fonts/caprasimo.woff2') format('woff2');
+  font-display: block;
+}
+
+:root {
+  /* sky.ts sets these before the first paint, from the visitor's own clock. */
+  --sky-0: #6fb4e0;
+  --sky-1: #8ac5e7;
+  --sky-2: #9dd0eb;
+  --sky-3: #b0d9ec;
+  --sky-4: #c4e3ed;
+  --ink: #12294a;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(var(--sky-0), var(--sky-1) 33%, var(--sky-2) 55%, var(--sky-3) 72%, var(--sky-4) 90%);
+}
+
+#sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+
+#sky.ready {
+  opacity: 1;
+}
+
+h1 {
+  position: absolute;
+  top: 46%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  transform: translateY(-50%);
+  text-align: center;
+  white-space: nowrap;
+  color: var(--ink);
+  transition: color 1.2s;
+  font: 400 min(clamp(2rem, 2.1rem + 6.2vw, 10rem), 16vw, 17vh) / 1 Caprasimo, Georgia, serif;
+  letter-spacing: -0.01em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #sky,
+  h1 {
+    transition: none;
+  }
+}
