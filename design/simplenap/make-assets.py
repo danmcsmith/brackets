@@ -34,13 +34,8 @@ for name, (source, widths, keep) in screens.items():
         out = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
         out.save(images / f'{name}-{w}.webp', quality=86, method=6)
         print(f'{name}-{w}', out.size, (images / f'{name}-{w}.webp').stat().st_size)
-# Two layers of stars, which move at different speeds: small ones far away and large ones nearer.
-circles = re.findall(r'<circle[^>]*/>', (kit / 'stars.svg').read_text())
-near = [c for c in circles if float(re.search(r' r="([\d.]+)"', c)[1]) >= 1.15]
-for name, layer in dict(near=near, far=[c for c in circles if c not in near]).items():
-    body = ''.join(layer).replace(' fill="#F2F2F2"', '')
-    (images / f'stars-{name}.svg').write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" fill="#F2F2F2">{body}</svg>\n')
-    print(f'stars-{name}', len(layer))
+circles = ''.join(re.findall(r'<circle[^>]*/>', (kit / 'stars.svg').read_text())).replace(' fill="#F2F2F2"', '')
+(images / 'stars.svg').write_text(
+    f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" fill="#F2F2F2">{circles}</svg>\n')
 
 Image.open(kit / 'icon/icon_512.png').resize((180, 180), Image.LANCZOS).save('public/simplenap/touch-icon.png', optimize=True)
