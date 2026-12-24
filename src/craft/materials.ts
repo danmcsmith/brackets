@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SPOTS, type Dents } from './dents';
 import * as textures from './textures';
 
 // Handmade surfaces for models without UVs: each texture is projected from three sides and blended ("triplanar").
@@ -14,7 +15,30 @@ interface Surface {
   paint?: string;
   /** Fuzz: fibres that stand up from the surface, in scene units. */
   pile?: { length: number; layers: number; cut: number };
+  /** Where it has been pressed and stroked. */
+  dents?: Dents;
 }
+
+/** Adds up the marks near `q`: how far it is pressed in, which way that slopes, and how the nap is brushed. */
+const DENTS = /* glsl */ `
+  uniform vec4 uDent[${SPOTS}];
+  uniform vec4 uWay[${SPOTS}];
+  uniform float uSoft;
+  uniform float uTouched;
+  void feel(vec3 q, out float press, out vec3 slope, out vec3 comb) {
+    press = 0.; slope = comb = vec3(0.);
+    if (uTouched == 0.) return;
+    for (int i = 0; i < ${SPOTS}; i++) {
+      vec3 to = q - uDent[i].xyz;
+      float r = dot(to, to) / (uSoft * uSoft);
+      if (r > 7.) continue;
+      // Stuffing that is pushed down in the middle rises a little around the edge.
+      float e = exp(-r);
+      press += uDent[i].w * (1. - .35 * r) * e;
+      slope -= uDent[i].w * (1.35 - .35 * r) * e * 2. * to / (uSoft * uSoft);
+      comb += uWay[i].xyz * uWay[i].w * exp(-r * 1.6);
+    }
+  }`;
 
 const FUNCTIONS = /* glsl */ `
   uniform sampler2D uRelief;
@@ -35,19 +59,25 @@ const FUNCTIONS = /* glsl */ `
 
 function craft(material: THREE.MeshStandardMaterial, s: Surface, layers = 0) {
   material.onBeforeCompile = (shader) => {
+    if (s.dents) {
+      const { at, way, radius, touched } = s.dents;
+      Object.assign(shader.uniforms, { uDent: { value: at }, uWay: { value: way }, uSoft: { value: radius }, uTouched: touched });
+    }
     shader.uniforms.uRelief = { value: s.texture };
     shader.uniforms.uRepeat = { value: s.repeat };
     shader.uniforms.uBump = { value: s.relief };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vP; varying vec3 vN; varying float vLayer;`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vP; varying vec3 vN; varying float vLayer;${s.dents ? DENTS : ''}`)
       .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
         vP = position; vN = normal; vLayer = 0.;
+        ${s.dents ? 'float press; vec3 slope, comb; feel(position, press, slope, comb); transformed -= normal * press;' : ''}
         ${layers ? /* glsl */ `
         vLayer = (float(gl_InstanceID) + 1.) / ${layers.toFixed(1)};
-        transformed += normal * vLayer * ${s.pile!.length.toFixed(4)};
+        transformed += normal * vLayer * ${s.pile!.length.toFixed(4)}${s.dents ? ' * (1. - clamp(press * 4., 0., .7))' : ''};
+        ${s.dents ? `transformed += comb * vLayer * ${(s.pile!.length * 0.9).toFixed(4)};` : ''}
         transformed.y -= vLayer * vLayer * ${(s.pile!.length * 0.35).toFixed(4)};` : ''}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform mat3 normalMatrix;\n${FUNCTIONS}`)
+      .replace('#include <common>', `#include <common>\nuniform mat3 normalMatrix;\n${FUNCTIONS}${s.dents ? DENTS : ''}`)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
         vec3 p = vP, n = normalize(vN);
         vec3 side = pow(abs(n), vec3(5.)); side /= side.x + side.y + side.z;
@@ -64,12 +94,19 @@ function craft(material: THREE.MeshStandardMaterial, s: Surface, layers = 0) {
         diffuseColor.a = clamp(inside / max(fwidth(h), .02) + .5, 0., 1.);
         if (diffuseColor.a < .05) discard;
         base *= .72 + .4 * vLayer;` : ''}
+        ${s.dents ? /* glsl */ `
+        float press; vec3 slope, comb; feel(p, press, slope, comb);
+        slope -= n * dot(slope, n);
+        base *= 1. - clamp(press * 1.6, -.06, .3);
+        // Brushed nap catches the light one way and loses it the other, like velvet.
+        float sheen = clamp(dot(comb, vec3(.8, .6, 0.)), -1., 1.);
+        base *= 1. + (sheen > 0. ? .5 : .3) * sheen;` : ''}
         diffuseColor.rgb = base;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;')
       .replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
         {
           vec3 a = vec3((tx.xy * 2. - 1.) * uBump, 0.), b = vec3((ty.xy * 2. - 1.) * uBump, 0.), c = vec3((tz.xy * 2. - 1.) * uBump, 0.);
-          vec3 bent = n + a.zyx * side.x + b.xzy * side.y + c.xyz * side.z;
+          vec3 bent = n + a.zyx * side.x + b.xzy * side.y + c.xyz * side.z${s.dents ? ' + slope' : ''};
           normal = normalize(normalMatrix * bent) * faceDirection;
           ${s.paint?.includes('lift') ? /* glsl */ `
           vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
@@ -78,7 +115,7 @@ function craft(material: THREE.MeshStandardMaterial, s: Surface, layers = 0) {
           normal = normalize(abs(det) * normal - sign(det) * (dFdx(lift) * r1 + dFdy(lift) * r2));` : ''}
         }`);
   };
-  material.customProgramCacheKey = () => `${s.paint ?? ''}|${layers}|${JSON.stringify(s.pile ?? 0)}`;
+  material.customProgramCacheKey = () => `${s.paint ?? ''}|${layers}|${JSON.stringify(s.pile ?? 0)}|${!!s.dents}`;
   return material;
 }
 
@@ -113,8 +150,8 @@ export function createCraft(pileScale: number) {
 
   return {
     /** Felt with its fuzz. `paint` may colour it in panels. `pile` is another surface to grow the fuzz from, and `fur` its length. */
-    dressFelt(mesh: THREE.Mesh, colour: string, { paint = '', pile, fur }: { paint?: string; pile?: THREE.BufferGeometry; fur?: number } = {}) {
-      const s = { ...surfaces.felt, paint: paint + FELT, pile: fur ? { length: fur, layers: 11, cut: 0.38 } : surfaces.felt.pile };
+    dressFelt(mesh: THREE.Mesh, colour: string, { paint = '', pile, fur, dents }: { paint?: string; pile?: THREE.BufferGeometry; fur?: number; dents?: Dents } = {}) {
+      const s: Surface = { ...surfaces.felt, ...(dents && { dents }), paint: paint + FELT, pile: fur ? { length: fur, layers: 11, cut: 0.38 } : surfaces.felt.pile };
       const skin = craft(standard(colour, 0.95), s);
       mesh.material = skin;
       const shells = fuzz(pile ? new THREE.Mesh(pile) : mesh, colour, s);
@@ -125,9 +162,10 @@ export function createCraft(pileScale: number) {
         if (shells) (shells.material as THREE.MeshStandardMaterial).color.copy(to);
       };
     },
-    dressWool(mesh: THREE.Mesh, colour: string) {
-      mesh.material = craft(standard(colour, 1), surfaces.wool);
-      fuzz(mesh, colour, surfaces.wool);
+    dressWool(mesh: THREE.Mesh, colour: string, dents?: Dents) {
+      const s: Surface = { ...surfaces.wool, ...(dents && { dents }) };
+      mesh.material = craft(standard(colour, 1), s);
+      fuzz(mesh, colour, s);
     },
     /** Rows of knitting around the y axis of a ball. The stitches are finer than a pixel in places,
      *  so each pixel averages sixteen looks at the pattern. */

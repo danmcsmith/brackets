@@ -59,7 +59,7 @@ export async function createBalloon(craft: Craft): Promise<Puppet> {
   castShadows(body);
   return {
     body, ties: [tieAt(body, 0, 1.06, 0)],
-    sway: { x: 0.14, y: 0.12, turn: 0.4, nod: 0.02, roll: 0.035 }, rest: { turn: 0, nod: 0.1, roll: 0 },
+    heft: 1, spin: 1.2, sway: { x: 0.14, y: 0.12, turn: 0.4, nod: 0.02, roll: 0.035 }, rest: { turn: 0, nod: 0.1, roll: 0 },
     play: (t) => { basket.rotation.z = Math.sin(t * 0.7) * 0.03; },
   };
 }

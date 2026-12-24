@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Craft } from '../craft/materials';
+import { Dents } from '../craft/dents';
 import type { Puppet } from './puppet';
 
 // A stuffed cloud, shaped in code: soft lobes that melt together, pinched where the two halves are sewn.
@@ -45,7 +46,8 @@ export function createCloud(craft: Craft, detail: number): Puppet {
   }
   const cloud = new THREE.Mesh(shape);
   cloud.castShadow = cloud.receiveShadow = true;
-  craft.dressWool(cloud, '#dcd8d2');
+  const dents = new Dents(0.34, 0.24);
+  craft.dressWool(cloud, '#dcd8d2', dents);
 
   const body = new THREE.Group();
   body.add(cloud);
@@ -62,6 +64,6 @@ export function createCloud(craft: Craft, detail: number): Puppet {
     return tie;
   });
   return {
-    body, ties, sway: { x: 0.16, y: 0.07, turn: 0.09, nod: 0, roll: 0.022 }, rest: { turn: 0.12, nod: 0, roll: 0 },
+    body, ties, dents, heft: 2.4, spin: 0.3, sway: { x: 0.16, y: 0.07, turn: 0.09, nod: 0, roll: 0.022 }, rest: { turn: 0.12, nod: 0, roll: 0 },
   };
 }

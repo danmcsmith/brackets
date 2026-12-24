@@ -35,6 +35,12 @@ body {
   height: 100%;
   opacity: 0;
   transition: opacity 1.4s ease;
+  /* A finger moves the puppets, but two can still zoom the page. */
+  touch-action: pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #sky.ready {
@@ -50,6 +56,9 @@ h1 {
   transform: translateY(-50%);
   text-align: center;
   white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
   color: var(--ink);
   transition: color 1.2s;
   font: 400 min(clamp(2rem, 2.1rem + 6.2vw, 10rem), 16vw, 17vh) / 1 Caprasimo, Georgia, serif;

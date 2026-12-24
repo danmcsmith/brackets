@@ -31,7 +31,7 @@ export async function createRocket(craft: Craft): Promise<Puppet> {
   body.add(lean, stick);
   return {
     body, ties, stick,
-    sway: { x: 0.1, y: 0.12, turn: 0.22, nod: 0.03, roll: 0.05 }, rest: { turn: 0.15, nod: 0.05, roll: 0 },
+    heft: 1.2, spin: 9, sway: { x: 0.1, y: 0.12, turn: 0.22, nod: 0.03, roll: 0.05 }, rest: { turn: 0.15, nod: 0.05, roll: 0 },
     play: (t) => flames.forEach((f, i) => f.scale.set(1, 1 + Math.sin(t * 2.3 + i * 1.7) * 0.07, 1)),
   };
 }

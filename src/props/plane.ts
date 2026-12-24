@@ -32,7 +32,7 @@ export async function createPlane(craft: Craft): Promise<Puppet> {
   const axle = new THREE.Vector3(0, 1, 0);
   return {
     body, ties,
-    sway: { x: 0.2, y: 0.09, turn: 0.13, nod: 0.045, roll: 0.05 },
+    heft: 1.2, spin: 0.8, sway: { x: 0.2, y: 0.09, turn: 0.13, nod: 0.045, roll: 0.05 },
     rest: { turn: 0.5, nod: 0.2, roll: 0.1 },
     // A draught catches the propeller: it never quite stops, and never runs at one speed.
     play(t) {

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { Craft } from '../craft/materials';
 import { castShadows, tieAt } from '../craft/shapes';
 import { loadModel } from './model';
-import type { Puppet } from './puppet';
+import { Bob } from '../play/bob';
+import type { Loose, Puppet } from './puppet';
 
 type Kind = 'gold' | 'silver' | 'button';
 /** x is a share of the stage's width. On a narrow stage, none hangs lower than the word. */
@@ -41,14 +42,14 @@ export async function createStars(craft: Craft): Promise<Puppet> {
     const star = new THREE.Group(), thing = new THREE.Mesh(kind === 'button' ? button : folded, materials[kind]);
     if (kind === 'button') thing.rotation.x = Math.PI / 2;
     star.add(thing);
-    star.rotation.z = kind === 'button' ? 0 : Math.sin(i * 2.4) * 0.16;
     const tie = tieAt(star, 0, kind === 'button' ? 0.17 : 0.26, 0);
     body.add(star);
-    return { star, tie, wide, narrow, y: 0 };
+    const loose: Loose = { object: star, tie, bob: new Bob(0.45, 3), size: 1, glow: 0 };
+    return { star, tie, wide, narrow, loose, x: 0, y: 0, lean: kind === 'button' ? 0 : Math.sin(i * 2.4) * 0.16 };
   });
   castShadows(body);
   return {
-    body, ties: stars.map((s) => s.tie),
+    body, ties: stars.map((s) => s.tie), loose: stars.map((s) => s.loose),
     sway: { x: 0, y: 0, turn: 0, nod: 0, roll: 0 },
     arrange(width, wide) {
       for (const s of stars) {
@@ -56,13 +57,16 @@ export async function createStars(craft: Craft): Promise<Puppet> {
         s.star.visible = s.tie.visible = !!spot;
         if (!spot) continue;
         s.y = spot[1];
-        s.star.position.set(spot[0] * width * (1 - spot[2] * 0.04), spot[1], spot[2]);
-        s.star.scale.setScalar(spot[3]);
+        s.x = spot[0] * width * (1 - spot[2] * 0.04);
+        s.star.position.z = spot[2];
+        s.loose.size = spot[3];
       }
     },
     // Slow turns, so that the foil glints now and then.
     play(t) {
       stars.forEach((s, i) => {
+        s.star.rotation.z = s.lean;
+        s.star.position.x = s.x;
         s.star.rotation.y = Math.sin(t * (0.23 + i * 0.031) + i * 1.9) * 0.7;
         s.star.position.y = s.y + Math.sin(t * (0.3 + i * 0.027) + i) * 0.04;
       });
