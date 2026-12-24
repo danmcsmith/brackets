@@ -26,7 +26,8 @@ export class Strings {
       const hold = holdAt(this.low.z);
       mesh.visible = owner.visible && tie.visible && this.low.y < hold;
       if (!mesh.visible) continue;
-      this.way.set(lean, hold - this.low.y, 0);
+      // The hand above stays where it is when the puppet is tugged aside.
+      this.way.set(lean - (tie.userData.pull ?? owner.userData.pull ?? 0), hold - this.low.y, 0);
       const length = this.way.length(), thick = Math.max(0.0085, pixel(this.low.z) * 0.6);
       mesh.position.copy(this.low);
       mesh.quaternion.setFromUnitVectors(this.up, this.way.divideScalar(length));

@@ -39,7 +39,7 @@ export function createKite(craft: Craft): Puppet {
   castShadows(body);
   return {
     body, ties: [tieAt(body, 0, 0.6, 0.03), tieAt(body, 0.42, 0.14, 0.03)],
-    sway: { x: 0.22, y: 0.12, turn: 0.2, nod: 0.06, roll: 0.1 }, rest: { turn: 0.3, nod: -0.05, roll: 0.42 },
+    heft: 0.6, spin: 1.2, sway: { x: 0.22, y: 0.12, turn: 0.2, nod: 0.06, roll: 0.1 }, rest: { turn: 0.3, nod: -0.05, roll: 0.42 },
     play(t) {
       links.forEach((l, i) => (l.rotation.z = -0.12 + Math.sin(t * 1.3 - i * 0.9) * 0.2));
     },

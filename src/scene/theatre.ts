@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { createCraft } from '../craft/materials';
 import { createSun } from '../props/sun';
+import { Constellation } from '../play/constellation';
+import { Hands } from '../play/hands';
 import type { Clock } from '../time/clock';
 import { sceneFor, type Sun } from '../time/sun';
 import { createBackdrop } from './backdrop';
@@ -98,6 +100,10 @@ export async function openTheatre(canvas: HTMLCanvasElement, clock: Clock) {
   let quality = 2; // 2: everything, 1: fewer pixels, 0: no shallow focus either
   let stage: Stage = { width: 16, wide: true, word: { half: 3, top: 1, bottom: -0.3 } };
 
+  const constellation = new Constellation(craft.thread('#ffe3a3'));
+  scene.add(constellation.group);
+  const hands = new Hands(canvas, camera, manager, land.soft, constellation, () => stage);
+
   const resize = () => {
     const width = canvas.clientWidth || innerWidth, height = canvas.clientHeight || innerHeight;
     renderer.setPixelRatio(quality === 2 ? THREE.MathUtils.clamp(devicePixelRatio, 1.5, 2) : Math.min(devicePixelRatio, quality ? 1.5 : 1));
@@ -143,9 +149,14 @@ export async function openTheatre(canvas: HTMLCanvasElement, clock: Clock) {
     sun.turn(t);
     backdrop.paint(look, sun.group.position);
     land.update(look, t);
+    hands.update();
+    land.soft.forEach(({ dents }) => dents.update(dt));
+    const stars = manager.loose();
+    for (const star of stars) star.glow = constellation.glow(star, star.glow, dt);
     manager.update(dt, sceneFor(now), atOnce);
     manager.pose(t);
     scene.updateMatrixWorld();
+    constellation.update(dt, stars.length > 0, camera, stage);
     strings.update((z) => top(z) + 0.6, (z) => (top(z) * 2) / canvas.height);
   };
   const draw = (t: number, dt = 0, atOnce = false) => {
@@ -158,7 +169,7 @@ export async function openTheatre(canvas: HTMLCanvasElement, clock: Clock) {
   await Promise.all(StageManager.opening(opening, stage).map(make));
   let t = 8;
   draw(t, 0, true);
-  if (import.meta.env.DEV) Object.assign(window, { theatre: { draw, pose, make, makers, manager, camera, sun: sun.group, stop: () => renderer.setAnimationLoop(null), renderer } });
+  if (import.meta.env.DEV) Object.assign(window, { theatre: { hands, constellation, land, draw, pose, make, makers, manager, camera, sun: sun.group, stop: () => renderer.setAnimationLoop(null), renderer } });
 
   let before = 0, frames = 0, spent = 0, stalls = 0, slow = 0, was = 0, settled = false;
   const tick = (now: number) => {
@@ -192,6 +203,7 @@ export async function openTheatre(canvas: HTMLCanvasElement, clock: Clock) {
   const start = () => {
     clearInterval(stills);
     renderer.setAnimationLoop(still.matches ? null : tick);
+    hands.allow(!still.matches);
     if (!still.matches) return;
     const renew = async () => {
       await Promise.allSettled(StageManager.opening(sceneFor(clock.sun()), stage).map(make));

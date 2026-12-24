@@ -88,7 +88,7 @@ export function createBirds(craft: Craft, coats: Coat[], places: [x: number, y: 
   });
   return {
     body, ties: birds.flatMap((b) => b.ties),
-    sway: { x: 0.17, y: 0.1, turn: 0.12, nod: 0.03, roll: 0.05 },
+    heft: 0.55, spin: 0.8, sway: { x: 0.17, y: 0.1, turn: 0.12, nod: 0.03, roll: 0.05 },
     rest: { turn: 0.42, nod: 0.24, roll: 0.06 },
     play(t) {
       birds.forEach((b, i) => {

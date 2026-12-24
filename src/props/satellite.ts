@@ -16,6 +16,6 @@ export async function createSatellite(craft: Craft): Promise<Puppet> {
   body.add(scene);
   return {
     body, ties: ['eye_l', 'eye_r'].map((name) => tieAt(part(name), 0, 0.085, 0)),
-    sway: { x: 0.1, y: 0.07, turn: 0.22, nod: 0.06, roll: 0.05 }, rest: { turn: -0.3, nod: 0.12, roll: 0.14 },
+    heft: 0.8, spin: 2, sway: { x: 0.1, y: 0.07, turn: 0.22, nod: 0.06, roll: 0.05 }, rest: { turn: -0.3, nod: 0.12, roll: 0.14 },
   };
 }

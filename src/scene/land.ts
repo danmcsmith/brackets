@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Craft } from '../craft/materials';
 import { castShadows } from '../craft/shapes';
+import { Dents } from '../craft/dents';
 import { runningStitch } from '../craft/stitches';
 import type { Look } from './sky';
 
@@ -40,10 +41,13 @@ function hillShape(top: Profile, thick: number, reach: number) {
 /** Felt hills with card behind them, and trees that fold flat like a page in a pop-up book. */
 export function createLand(craft: Craft) {
   const group = new THREE.Group();
+  const soft: { mesh: THREE.Mesh; dents: Dents }[] = [];
   const dyes: ((c: THREE.Color) => void)[] = [];
   for (const { z, top, card } of HILLS) {
+    const dents = new Dents(0.34, 0.16);
     const hill = new THREE.Mesh(hillShape(top, 0.13, 4));
-    dyes.push(craft.dressFelt(hill, '#ffffff', { pile: hillShape(top, 0.13, 0.12) }));
+    dyes.push(craft.dressFelt(hill, '#ffffff', { pile: hillShape(top, 0.13, 0.12), dents }));
+    soft.push({ mesh: hill, dents });
     const line = Array.from({ length: 161 }, (_, i) => {
       const x = -HALF + (i / 160) * HALF * 2;
       return new THREE.Vector3(x, top(x) - 0.2, 0.072);
@@ -95,7 +99,7 @@ export function createLand(craft: Craft) {
   let scale = 1, raised = 0;
   const c = new THREE.Color(), dye = (rgb: [number, number, number]) => c.setRGB(...rgb, THREE.SRGBColorSpace);
   return {
-    group,
+    group, soft,
     resize(width: number, wide: boolean) {
       scale = wide ? 1 : 0.72;
       raised = wide ? 0 : 0.35;

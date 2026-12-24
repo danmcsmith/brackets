@@ -1,6 +1,8 @@
 import { random } from '../craft/textures';
+import { Bob } from '../play/bob';
 import type { Puppet } from '../props/puppet';
 import type { SceneName } from '../time/sun';
+import * as THREE from 'three';
 import { programme, type PropName, type Slot, type Spot, type Stage } from './programme';
 
 interface Actor {
@@ -11,6 +13,9 @@ interface Actor {
   /** How much of the way it has come or gone, 0 to 1. */
   part: number;
   phase: number;
+  bob: Bob;
+  /** The parts that a hand can take hold of. */
+  solid: THREE.Mesh[];
 }
 
 const smooth = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
@@ -35,7 +40,10 @@ export class StageManager {
     puppet.body.visible = false;
     puppet.body.rotation.order = 'YXZ';
     const phase = [...name].reduce((sum, c) => sum * 1.7 + c.charCodeAt(0), 0) % 40;
-    this.actors.set(name, { name, puppet, spot: { x: 0, y: 0, z: 0, size: 1 }, state: 'away', part: 0, phase });
+    const solid: THREE.Mesh[] = [];
+    if (!puppet.loose) puppet.body.traverse((o) => { if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh)) solid.push(o); });
+    const bob = new Bob(puppet.heft, puppet.spin);
+    this.actors.set(name, { name, puppet, bob, solid, spot: { x: 0, y: 0, z: 0, size: 1 }, state: 'away', part: 0, phase });
     puppet.arrange?.(this.stage.width, this.stage.wide);
   }
 
@@ -52,6 +60,19 @@ export class StageManager {
     }
   }
 
+  /** Everything on stage that a hand can take hold of. */
+  solid() {
+    const found = new Map<THREE.Mesh, { bob: Bob; body: THREE.Group; soft: Puppet['dents'] }>();
+    for (const { puppet, state, bob, solid } of this.actors.values()) {
+      if (state !== 'away') for (const mesh of solid) found.set(mesh, { bob, body: puppet.body, soft: puppet.dents });
+    }
+    return found;
+  }
+
+  loose() {
+    return [...this.actors.values()].flatMap((a) => (a.state === 'here' ? (a.puppet.loose ?? []).filter((l) => l.object.visible) : []));
+  }
+
   private dwell(entry: Slot[number] | undefined) {
     if (entry && entry[1].crossing) return this.time; // never stops
     return this.time + (entry ? 45 + this.chance() * 60 : 12 + this.chance() * 30);
@@ -64,6 +85,17 @@ export class StageManager {
   /** `at once` puts everyone in place without an entrance, for the opening picture. */
   update(dt: number, scene: SceneName, atOnce = false) {
     this.time += dt;
+    for (const { puppet, bob, state } of this.actors.values()) {
+      puppet.dents?.update(dt);
+      for (const each of [bob, ...(puppet.loose ?? []).map((l) => l.bob)]) {
+        if (state === 'away') each.reset();
+        else {
+          // Nobody can hold back a puppet whose turn is over.
+          if (state === 'going') each.release();
+          each.update(dt);
+        }
+      }
+    }
     if (scene !== this.scene) {
       this.scene = scene;
       this.slots = programme(scene, this.stage).map((list) => ({ list, at: 0, until: this.dwell(list[0]) }));
@@ -139,13 +171,23 @@ export class StageManager {
       // Slow waves whose lengths share no common beat, so the sway never visibly repeats.
       const p = a.phase, q = 0.88 + (p % 1) * 0.24;
       const drift = (f: number, g: number, c: number) => Math.sin(t * f * q + c + p) * 0.65 + Math.sin(t * g * q + c * 2.7 + p * 1.3) * 0.35;
-      body.position.set(s.x + dx + drift(0.41, 0.263, 0) * sway.x * s.size, s.y + dy + drift(0.53, 0.347, 1.3) * sway.y * s.size, s.z);
-      const turn = (rest?.turn ?? 0) + drift(0.23, 0.171, 0.6) * sway.turn;
+      const { bob } = a;
+      body.position.set(s.x + dx + drift(0.41, 0.263, 0) * sway.x * s.size + bob.x, s.y + dy + drift(0.53, 0.347, 1.3) * sway.y * s.size + bob.y, s.z);
+      body.userData.pull = bob.x;
+      const turn = (rest?.turn ?? 0) + drift(0.23, 0.171, 0.6) * sway.turn + bob.turn;
       body.rotation.set(
-        ((rest?.nod ?? 0) + drift(0.61, 0.43, 2) * sway.nod) * face, face === 1 ? -turn : Math.PI + turn, (rest?.roll ?? 0) + drift(0.47, 0.31, 0.9) * sway.roll,
+        ((rest?.nod ?? 0) + drift(0.61, 0.43, 2) * sway.nod) * face, face === 1 ? -turn : Math.PI + turn, (rest?.roll ?? 0) + drift(0.47, 0.31, 0.9) * sway.roll + bob.roll,
       );
       body.scale.setScalar(s.size);
       a.puppet.play?.(t + p);
+      for (const { object, tie, bob: own, size, glow } of a.puppet.loose ?? []) {
+        object.position.x += own.x;
+        object.position.y += own.y;
+        object.rotation.y += own.turn;
+        object.rotation.z += own.roll;
+        object.scale.setScalar(size * (1 + glow * 0.3));
+        tie.userData.pull = own.x;
+      }
     }
   }
 }

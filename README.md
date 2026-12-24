@@ -22,6 +22,16 @@ Add these to the address. They work together, and none of them shows anything on
 - `?tz=Asia/Tokyo`: in this time zone
 - `?speed=60`: run this many times faster. Above about 600, props can't keep up with the sky.
 
+## Things to play with
+
+Nothing on the page explains these, and none of them does anything useful.
+
+- Pull any prop, then let go. It bounces, swings and settles.
+- Press the hills, the cloud or the moon to dent them. Stroke the hills or the cloud and the nap stays brushed for a few seconds.
+- At night, tap one star and then another. A thread is sewn between them, and comes undone after a minute.
+
+They are off for visitors who ask for reduced motion.
+
 ## How it knows the time of day
 
 It uses the browser's clock and time zone, and nothing else. It never asks for a location, looks up an IP address or calls another service.
@@ -44,5 +54,6 @@ A zone that belongs to no place, such as UTC, has sunrise from 6 to 8, day until
 - `src/time`: the clock, the sun and the zone table.
 - `src/scene`: the stage. `sky.ts` has every colour, `programme.ts` says which props hang where in each scene, and `manager.ts` brings them on and off.
 - `src/props`: one file for each prop.
+- `src/play`: tugging, pressing and joining the stars.
 - `src/craft`: felt, wool, wood, cork, card, foil, brass and stitching.
 - `assets`: the editable source of every model. See `assets/README.md`.

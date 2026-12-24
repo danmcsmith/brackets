@@ -26,7 +26,7 @@ export function createComet(craft: Craft): Puppet {
   castShadows(body);
   return {
     body, ties: [tieAt(body, 0, 0.27, 0), tieAt(ribbons[0]!, -0.8, 0.03, 0)],
-    sway: { x: 0, y: 0.08, turn: 0.1, nod: 0.04, roll: 0.04 }, rest: { turn: 0.2, nod: 0.1, roll: -0.1 },
+    heft: 0.6, spin: 1, sway: { x: 0, y: 0.08, turn: 0.1, nod: 0.04, roll: 0.04 }, rest: { turn: 0.2, nod: 0.1, roll: -0.1 },
     play: (t) => ribbons.forEach((r, i) => (r.rotation.z = 0.14 - i * 0.07 + Math.sin(t * 0.9 + i * 1.3) * 0.05)),
   };
 }

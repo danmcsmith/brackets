@@ -1,4 +1,9 @@
 import type * as THREE from 'three';
+import type { Dents } from '../craft/dents';
+import type { Bob } from '../play/bob';
+
+/** A piece that hangs from its own string and can be tugged on its own, such as a star. `play` sets its place afresh each time. */
+export interface Loose { object: THREE.Object3D; tie: THREE.Object3D; bob: Bob; size: number; glow: number }
 
 /** Something that hangs on strings. The stage manager moves `body`; the puppet only moves its own joints. */
 export interface Puppet {
@@ -15,4 +20,10 @@ export interface Puppet {
   arrange?(width: number, wide: boolean): void;
   /** A stick from below the stage, used instead of strings. */
   stick?: THREE.Object3D;
+  /** How heavy it feels to tug, and how far a tug spins it. 1 is ordinary. */
+  heft?: number;
+  spin?: number;
+  /** Marks pressed into its felt. Its soft meshes share the body's coordinates. */
+  dents?: Dents;
+  loose?: Loose[];
 }

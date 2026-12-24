@@ -18,7 +18,7 @@ export function createPlanet(craft: Craft): Puppet {
   castShadows(body);
   return {
     body, ties: [tieAt(body, 0, 0.7, 0)],
-    sway: { x: 0.08, y: 0.05, turn: 0.16, nod: 0.02, roll: 0.04 },
+    heft: 1.5, spin: 1.5, sway: { x: 0.08, y: 0.05, turn: 0.16, nod: 0.02, roll: 0.04 },
     play: (t) => { tilted.children[0]!.rotation.y = t * 0.05; },
   };
 }
