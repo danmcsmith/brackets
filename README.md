@@ -46,6 +46,7 @@ A zone that belongs to no place, such as UTC, has sunrise from 6 to 8, day until
 - `src/props`: one file for each prop.
 - `src/craft`: felt, wool, wood, cork, card, foil, brass and stitching.
 - `simplenap` and `src/simplenap`: the pages for the SimpleNap app, plain HTML and CSS. In `npm run dev`, open `/simplenap/` with the last slash.
-- `design/simplenap`: what those pages are built from, and what to do when the app is released.
+- `api/feedback.ts`: emails the SimpleNap feedback form to the owner. It runs only when deployed, not in `npm run dev`.
+- `design/simplenap`: what those pages are built from, and how to set up the form and release the app.
 - `vercel.json`: addresses and security headers.
 - `assets`: the editable source of every model. See `assets/README.md`.

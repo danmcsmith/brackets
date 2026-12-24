@@ -81,7 +81,7 @@ If you send the form, we receive what you typed: the type of feedback, your mess
 one, and the app and Android version. It is sent to us as an email through our email provider (Resend). We use it only
 to answer you and to fix and improve SimpleNap. We do not sell it or use it for advertising.
 
-We delete feedback within [12 months: owner to confirm]. To have yours deleted sooner, send another message through
+We delete feedback within 12 months. To have yours deleted sooner, send another message through
 the form with the same email address and ask.
 
 ## Children

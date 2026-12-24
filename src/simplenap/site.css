@@ -12,6 +12,7 @@
   --text: #f2f2f2;
   --body: #cfcfcf;
   --muted: #9a9a9a;
+  --error: #ffb4a8;
   --gap: clamp(96px, 12vw, 176px);
   --top: 96px; /* the header, which lies over the sky */
   color-scheme: dark;
@@ -128,6 +129,51 @@ details p { padding-bottom: 24px; margin-top: -4px; font-size: 1.0625rem; }
 .closing { position: relative; z-index: 3; padding-top: 40px; }
 .dial { position: absolute; left: 50%; bottom: -215px; width: 620px; transform: translateX(-50%); }
 
+/* Feedback and privacy */
+.sheet { width: min(620px, 100% - 48px); margin: 56px auto 0; padding-bottom: 40px; }
+.sheet h1 { font-size: clamp(2.375rem, 5vw, 3.5rem); }
+.sheet h1:focus, .banner:focus { outline: none; }
+.sheet h1 + p { margin-top: 16px; }
+.back { margin-top: 32px; }
+.back a { display: inline-block; padding: 10px 0; }
+[hidden] { display: none !important; }
+form { display: grid; gap: 28px; margin-top: 40px; }
+fieldset { min-width: 0; padding: 0; border: 0; }
+legend, form div > label { display: block; margin-bottom: 10px; padding: 0; color: var(--text); font-weight: 600; }
+label span { color: var(--muted); font-weight: 400; }
+.options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+form .options > .option { display: flex; align-items: center; gap: 10px; min-height: 56px; margin: 0; padding: 8px 16px; border: 1px solid var(--line-strong); border-radius: 16px; font-size: 1rem; font-weight: 400; cursor: pointer; }
+form .options > .option:has(:checked) { border-color: var(--text); background: #262626; }
+.option:has(:focus-visible) { outline: 3px solid var(--text); outline-offset: 3px; }
+.option input { flex: none; appearance: none; width: 18px; height: 18px; margin: 0; border: 2px solid var(--muted); border-radius: 50%; outline: none; }
+.option input:checked { border: 6px solid var(--text); }
+textarea, input:not([type='radio']) { display: block; width: 100%; min-height: 56px; padding: 13px 16px; border: 1px solid var(--line-strong); border-radius: 16px; background: #1c1c1c; color: var(--text); font: inherit; }
+textarea { min-height: 168px; resize: vertical; }
+textarea:focus-visible, input:not([type='radio']):focus-visible { border-radius: 16px; }
+[aria-invalid] { border-color: var(--error) !important; }
+.hint { margin: -4px 0 10px; font-size: .9375rem; color: var(--muted); }
+.error { margin-top: 8px; font-size: 1rem; color: var(--error); }
+.banner { padding: 16px 18px; border: 1px solid var(--error); border-radius: 16px; color: var(--text); font-size: 1rem; }
+.trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.button { justify-self: start; min-height: 56px; padding: 0 32px; border: 0; border-radius: 28px; background: var(--text); color: var(--ground); font: 600 1.0625rem Inter, system-ui, sans-serif; cursor: pointer; }
+.button:hover { background: #fff; }
+.button:focus-visible { border-radius: 28px; }
+.button:disabled { background: #b5b5b5; cursor: default; }
+
+.policy { width: min(720px, 100% - 48px); }
+.policy h1 { font-size: clamp(2.375rem, 5vw, 3.25rem); }
+.policy h2 { margin: 56px 0 16px; font-size: 1.625rem; line-height: 1.2; letter-spacing: -.02em; }
+.policy :is(p, ul, table) + :is(p, ul, table) { margin-top: 16px; }
+.policy table + p { margin-top: 24px; }
+.policy p a { padding-block: 12px; }
+.policy ul { padding-left: 22px; }
+.policy li { max-width: 36em; margin-top: 10px; }
+.policy strong { color: var(--text); font-weight: 600; }
+.policy table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+.policy th, .policy td { padding: 14px 16px 14px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.policy th { color: var(--text); font-weight: 600; }
+.policy td:first-child { width: 38%; color: var(--text); }
+
 @media (min-width: 801px) {
   .first { order: -1; }
 }
@@ -139,6 +185,8 @@ details p { padding-bottom: 24px; margin-top: -4px; font-size: 1.0625rem; }
   .lead { margin: 20px 0 28px; font-size: 1.1875rem; }
   .hero .phone { width: 280px; height: 500px; margin-top: 44px; }
   .hills { height: 110px; }
+  nav { margin-inline: -8px; }
+  nav a { padding: 0 8px; }
   .above { height: 24px; }
   .below, .high { display: none; }
   .around { left: -24px; top: -30px; }
@@ -158,6 +206,8 @@ details p { padding-bottom: 24px; margin-top: -4px; font-size: 1.0625rem; }
 }
 
 @media (max-width: 640px) {
+  .options { grid-template-columns: 1fr; }
+  .button { width: 100%; }
   .day { grid-template-columns: 1fr; gap: 44px; }
 }
 

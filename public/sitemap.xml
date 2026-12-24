@@ -2,4 +2,6 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://brackets.name/</loc></url>
   <url><loc>https://brackets.name/simplenap</loc></url>
+  <url><loc>https://brackets.name/simplenap/feedback</loc></url>
+  <url><loc>https://brackets.name/simplenap/privacy</loc></url>
 </urlset>

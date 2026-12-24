@@ -27,8 +27,9 @@ const footer = (page: string) => `<footer class="wrap">
     </footer>`;
 
 /** Fills in the <!-- part:… --> comments of one page. `page` is its address, such as /simplenap. */
-export const fillParts = (html: string, page: string, playUrl = PLAY_URL): string => {
+export const fillParts = (html: string, page: string, playUrl = PLAY_URL, more: Record<string, string> = {}): string => {
   const parts: Record<string, string> = {
+    ...more,
     header: header(page),
     footer: footer(page),
     hills,
