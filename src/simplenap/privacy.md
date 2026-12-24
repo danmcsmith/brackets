@@ -1,6 +1,6 @@
 # SimpleNap privacy policy
 
-Effective date: [the date this page is first published]
+Effective date: January 4, 2027
 
 SimpleNap is an Android app, made by Brackets, that helps you time and plan your baby's sleep. This page explains
 what the app stores, where, and what it never does. It also covers this website and its feedback form.
