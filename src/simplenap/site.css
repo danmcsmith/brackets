@@ -99,7 +99,7 @@ footer .small { margin-top: 28px; max-width: 62em; }
 .phone img { width: 100%; }
 .black { background: #000; }
 .hero-shot { position: relative; }
-.hero .phone { width: 340px; margin: 36px auto 0; }
+.hero .phone { width: 340px; max-width: 100%; margin: 36px auto 0; }
 
 /* Sections */
 section { padding-top: var(--gap); }
