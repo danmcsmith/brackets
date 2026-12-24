@@ -55,24 +55,23 @@ footer .small { margin-top: 28px; max-width: 62em; }
 .hero-text { position: relative; }
 .lead { margin: 28px 0 36px; max-width: 27em; font-size: 1.3125rem; }
 .facts { margin-top: 20px; font-size: 1rem; }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
-.button { display: inline-flex; align-items: center; min-height: 56px; padding: 0 28px; border-radius: 28px; background: var(--text); color: var(--ground); font-size: 1.0625rem; font-weight: 600; text-decoration: none; }
-.button:hover { background: #fff; }
-.button:focus-visible { border-radius: 28px; }
 .soon { color: var(--text); font-size: 1.0625rem; font-weight: 600; }
-.plain { display: inline-flex; align-items: center; min-height: 48px; color: var(--text); font-weight: 600; }
 .badge { display: inline-block; margin: 14px 0; } /* clear space: a quarter of the badge's height */
 .badge img { width: auto; height: 56px; }
 
 .hills { position: absolute; z-index: 2; left: 0; right: 0; bottom: -1px; width: 100%; height: 210px; }
 
-/* The stars fill the sky around the words, never behind them. */
-.stars { position: absolute; background: url('./images/stars.svg'); mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 10px), transparent); }
-.high { left: calc(50% - 360px); right: calc(50% - 320px); top: -10px; height: 116px; background-position: -40px -500px; }
+/* The stars fill the sky around the words, never behind them. Each .stars is a window onto two layers,
+   which drift inside it as the page scrolls. */
+.stars { position: absolute; overflow: hidden; mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 10px), transparent); }
+.stars::before, .stars::after { content: ''; position: absolute; inset: -420px 0 0; background-position: var(--sky-x, 0) var(--sky-y, 0); }
+.stars::before { background-image: url('./images/stars-far.svg'); }
+.stars::after { background-image: url('./images/stars-near.svg'); }
+.high { left: calc(50% - 360px); right: calc(50% - 320px); top: -10px; height: 116px; --sky-x: -40px; --sky-y: -80px; }
 .above { left: -50vw; right: 0; bottom: calc(100% + 14px); height: 66px; }
 .beside { right: calc(100% + 12px); width: 50vw; top: -14px; bottom: -14px; }
-.below { left: -50vw; right: 0; top: calc(100% + 14px); height: 480px; background-position: 0 -300px; }
-.around { left: -40px; width: 100vw; top: 0; height: 1000px; background-position: -700px 0; }
+.below { left: -50vw; right: 0; top: calc(100% + 14px); height: 480px; --sky-y: 120px; }
+.around { left: -40px; width: 100vw; top: 0; height: 1000px; --sky-x: -700px; }
 .streak { position: absolute; left: 70%; bottom: calc(100% + 50px); width: 190px; height: 2px; border-radius: 2px; transform: rotate(-23deg); background: linear-gradient(90deg, #fff, transparent); }
 .twinkle { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: var(--text); opacity: .55; }
 .twinkle:nth-of-type(2) { left: -4%; top: 21%; }
@@ -87,6 +86,15 @@ footer .small { margin-top: 28px; max-width: 62em; }
   .twinkle:nth-of-type(4) { animation-duration: 6s; animation-delay: -5s; }
   .twinkle:nth-of-type(5) { animation-duration: 8s; animation-delay: -2s; }
 }
+/* Parallax: far stars lag the page more than near ones. Browsers without scroll timelines show a still sky. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .stars::before, .stars::after { animation: drift linear both; animation-timeline: scroll(root); animation-range: 0 1000px; }
+    .stars::before { --drift: 420px; }
+    .stars::after { --drift: 180px; }
+  }
+}
+@keyframes drift { to { transform: translateY(var(--drift)); } }
 @keyframes cross {
   from { opacity: 0; transform: rotate(-23deg) translateX(320px); }
   25%, 65% { opacity: 1; }

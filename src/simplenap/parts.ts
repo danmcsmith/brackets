@@ -32,9 +32,7 @@ export const fillParts = (html: string, page: string, playUrl = PLAY_URL): strin
     header: header(page),
     footer: footer(page),
     hills,
-    actions: playUrl
-      ? `${badge(playUrl)}<a class="plain" href="#day">See how it works</a>`
-      : `<a class="button" href="#day">See how it works</a><span class="soon">Coming soon to Google Play</span>`,
+    play: playUrl ? badge(playUrl) : '<p class="soon">Coming soon to Google Play</p>',
     closing: playUrl ? badge(playUrl) : '<h2>Coming soon to Google Play</h2>',
   };
   return html.replace(/<!-- part:(\w+) -->/g, (_, name: string) => {

@@ -14,7 +14,6 @@ it('swaps both lines for the badge once there is one', () => {
   const html = fillParts(page, '/simplenap', 'https://play.google.com/store/apps/details?id=example');
   expect(html).not.toContain('Coming soon');
   expect(html.match(/Get it on Google Play/g)).toHaveLength(2);
-  expect(html).toContain('class="plain" href="#day"');
 });
 
 it('leaves no unfilled part or bracketed note', () => {
