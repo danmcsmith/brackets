@@ -1,18 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { marked } from 'marked';
 import { defineConfig } from 'vite';
-import { formMarkup } from './src/simplenap/form.ts';
-import { BADGE, PLAY_URL, fillParts } from './src/simplenap/parts.ts';
+import { feedbackParts } from './src/simplenap/form.ts';
+import { BADGE, FEEDBACK_OPEN, PLAY_URL, fillParts, sitemap } from './src/simplenap/parts.ts';
+import { allowsNotes, findNote } from './src/simplenap/policy.ts';
 
-/** The policy, as a page. A note in [brackets] waits for the owner, so it may be previewed but never published. */
-const privacy = (): string => {
-  const text = readFileSync('src/simplenap/privacy.md', 'utf8');
-  const note = text.match(/\[[^\]]+\](?!\()/)?.[0];
-  if (note && process.env.VERCEL_ENV === 'production') throw new Error(`src/simplenap/privacy.md still has a note to fill in: ${note}`);
-  return marked.parse(text, { async: false });
-};
+const policy = () => readFileSync('src/simplenap/privacy.md', 'utf8');
 
-export default defineConfig({
+export default defineConfig(({ command, mode }) => ({
   build: {
     chunkSizeWarningLimit: 700, // three.js, which loads after the word is on screen
     assetsInlineLimit: 0, // the SimpleNap pages' security policy allows no data: addresses
@@ -37,12 +32,19 @@ export default defineConfig({
     name: 'simplenap-parts',
     buildStart() {
       if (PLAY_URL && !existsSync(`public${BADGE}`)) this.error(`Add Google's official badge at public${BADGE}`);
+      const note = findNote(policy());
+      if (note && !allowsNotes({ command, mode, vercel: process.env.VERCEL_ENV })) {
+        this.error(`src/simplenap/privacy.md still has a note to fill in: ${note}. To test without publishing, use npm run build:draft`);
+      }
     },
     transformIndexHtml: {
       order: 'pre',
       handler: (html, { path }) => path.startsWith('/simplenap')
-        ? fillParts(html, path.replace(/(\/index)?\.html$/, ''), PLAY_URL, { form: formMarkup(), privacy: privacy() })
+        ? fillParts(html, path.replace(/(\/index)?\.html$/, ''), { more: { ...feedbackParts(FEEDBACK_OPEN), privacy: marked.parse(policy(), { async: false }) } })
         : html,
     },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() });
+    },
   }],
-});
+}));

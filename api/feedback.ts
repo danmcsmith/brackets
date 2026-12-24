@@ -1,17 +1,18 @@
 // Emails one message from the feedback form to the owner. It keeps nothing, and logs no message text or addresses.
-import { type State, type Values, KINDS, PHONE_MAX, check, formMarkup } from '../src/simplenap/form.js';
-import { fillParts } from '../src/simplenap/parts.js';
+import { type State, type Values, KINDS, PHONE_MAX, check, closedMarkup, formMarkup } from '../src/simplenap/form.js';
+import { FEEDBACK_OPEN, fillParts } from '../src/simplenap/parts.js';
 
 const PAGE = '/simplenap/feedback';
 const MAX_BYTES = 16 * 1024;
 
 type Settings = { RESEND_API_KEY?: string; FEEDBACK_TO?: string; FEEDBACK_FROM?: string };
 
-const answer = (request: Request, status: number, state: State, values?: Values): Response => {
+const answer = (request: Request, status: number, state: State | 'closed', values?: Values): Response => {
   const headers = { 'Cache-Control': 'no-store', Vary: 'Accept' };
-  if (request.headers.get('accept')?.includes('application/json')) return Response.json({ state }, { status, headers });
+  const closed = state === 'closed';
+  if (request.headers.get('accept')?.includes('application/json')) return Response.json({ state: closed ? 'failed' : state }, { status, headers });
   // The form was sent without JavaScript, so the answer is a page.
-  const title = state === 'sent' ? 'Feedback sent: SimpleNap' : 'Not sent: feedback about SimpleNap';
+  const title = closed ? 'Feedback opens soon: SimpleNap' : state === 'sent' ? 'Feedback sent: SimpleNap' : 'Not sent: feedback about SimpleNap';
   const html = `<!doctype html>
 <html lang="en">
   <head>
@@ -31,7 +32,7 @@ const answer = (request: Request, status: number, state: State, values?: Values)
   </body>
 </html>`;
   // The typed text goes in last, and through a function, so nothing in it is read as a part or a pattern.
-  const page = fillParts(html, PAGE).replace('<!-- form -->', () => formMarkup(state, values));
+  const page = fillParts(html, PAGE, { feedbackOpen: !closed }).replace('<!-- form -->', () => (closed ? closedMarkup : formMarkup(state, values)));
   return new Response(page, { status, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } });
 };
 
@@ -56,10 +57,8 @@ const readForm = async (request: Request): Promise<FormData | 'big' | null> => {
     const reader = request.body?.getReader();
     for (let part = await reader?.read(); part && !part.done; part = await reader!.read()) {
       size += part.value.byteLength;
-      if (size > MAX_BYTES) {
-        await reader!.cancel();
-        return 'big';
-      }
+      // Stop reading, but don't cancel: Node 26 may still be adding to the body, and that would then fail outside this function.
+      if (size > MAX_BYTES) return 'big';
       chunks.push(part.value);
     }
     return await new Response(new Blob(chunks), { headers: { 'Content-Type': request.headers.get('content-type') ?? '' } }).formData();
@@ -81,7 +80,7 @@ const sendEmail = async ({ kind, message, email, phone }: Values, settings: Sett
     from,
     to: [to],
     subject: `SimpleNap feedback: ${KINDS[kind]}`,
-    text: `${message}\n\n--\nAbout: ${KINDS[kind]}\nApp version and phone: ${phone || 'not given'}\nEmail: ${email || 'not given'}\n`,
+    text: `About: ${KINDS[kind]}\nApp version and phone: ${phone || 'not given'}\nEmail: ${email || 'not given'}\n\nMessage from the form:\n${message}\n`,
     ...(email && { reply_to: email }),
   });
   try {
@@ -100,9 +99,10 @@ const sendEmail = async ({ kind, message, email, phone }: Values, settings: Sett
   }
 };
 
-export const handleFeedback = async (request: Request, settings: Settings, post: typeof fetch = fetch): Promise<Response> => {
+export const handleFeedback = async (request: Request, settings: Settings, post: typeof fetch = fetch, open = FEEDBACK_OPEN): Promise<Response> => {
   if (request.method === 'GET' || request.method === 'HEAD') return new Response(null, { status: 303, headers: { Location: PAGE } });
   if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD, POST' } });
+  if (!open) return answer(request, 503, 'closed');
   if (!fromThisSite(request)) return answer(request, 403, 'failed');
 
   const form = await readForm(request);

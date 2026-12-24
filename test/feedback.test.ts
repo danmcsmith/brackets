@@ -16,24 +16,25 @@ const request = (fields: Record<string, string>, { headers = {}, json = true } =
   });
 };
 const sentTo = (post: ReturnType<typeof accepted>, call = 0) => JSON.parse(post.mock.calls[call][1]!.body as string);
-const ask = async (req: Request, post = accepted(), using: object = settings) => {
-  const response = await handleFeedback(req, using, post);
+const ask = async (req: Request, post = accepted(), using: object = settings, open = true) => {
+  const response = await handleFeedback(req, using, post, open);
   return { response, body: await response.text(), post };
 };
 
 it('emails a message as plain text and says so', async () => {
-  const { response, body, post } = await ask(request({ kind: 'idea', message: 'Two\r\nlines', email: 'parent@example.test', phone: 'SimpleNap 1.2.0, Android 16' }));
+  const { response, body, post } = await ask(request({ kind: 'idea', message: 'Two\r\nlines', email: 'parent@example.test', phone: 'SimpleNap 1.2, Android 16' }));
   expect(response.status).toBe(200);
   expect(body).toBe('{"state":"sent"}');
   const email = sentTo(post);
   expect(email).toMatchObject({ from: settings.FEEDBACK_FROM, to: [settings.FEEDBACK_TO], subject: 'SimpleNap feedback: An idea', reply_to: 'parent@example.test' });
-  expect(email.text).toContain('Two\nlines');
-  expect(email.text).toContain('SimpleNap 1.2.0, Android 16');
+  expect(email.text).toBe('About: An idea\nApp version and phone: SimpleNap 1.2, Android 16\nEmail: parent@example.test\n\nMessage from the form:\nTwo\nlines\n');
   expect(email).not.toHaveProperty('html');
 });
 
 it('leaves out Reply-To when no address is given', async () => {
-  expect(sentTo((await ask(request({}))).post)).not.toHaveProperty('reply_to');
+  const email = sentTo((await ask(request({}))).post);
+  expect(email).not.toHaveProperty('reply_to');
+  expect(email.text).toBe('About: A problem\nApp version and phone: not given\nEmail: not given\n\nMessage from the form:\nIt stopped.\n');
 });
 
 it.each(['a@b.test\r\nBcc: c@d.test', 'a@b.test\nx', 'not an address', 'a@b', 'a@@b.test', 'a@b.test,c@d.test'])('refuses the address %j', async (email) => {
@@ -65,6 +66,14 @@ it('accepts 4,000 characters of any language, with line breaks counted once', as
 it('refuses more than 16 KB, with or without a declared length', async () => {
   expect((await ask(request({ message: 'x'.repeat(17_000) }))).response.status).toBe(413);
   expect((await ask(request({}, { headers: { 'Content-Length': '99999' } }))).response.status).toBe(413);
+});
+
+it('stops reading soon after 16 KB', async () => {
+  let pulls = 0;
+  const endless = new ReadableStream<Uint8Array>({ pull: (controller) => { pulls += 1; controller.enqueue(new Uint8Array(1024)); } });
+  const req = new Request('https://site.test/api/feedback', { method: 'POST', body: endless, duplex: 'half', headers: { Origin: 'https://site.test', 'Content-Type': 'multipart/form-data; boundary=x' } } as RequestInit);
+  expect((await ask(req)).response.status).toBe(413);
+  expect(pulls).toBeLessThan(20);
 });
 
 it.each([
@@ -132,7 +141,19 @@ it('sends other visitors to the form, and survives nonsense', async () => {
   expect((await ask(nonsense)).response.status).toBe(400);
 });
 
+it('sends nothing and never says "sent" while the form is closed', async () => {
+  for (const json of [true, false]) {
+    const { response, body, post } = await ask(request({}, { json }), accepted(), settings, false);
+    expect(response.status).toBe(503);
+    expect(post).not.toHaveBeenCalled();
+    expect(body).not.toMatch(/"sent"|Feedback sent/);
+    expect(body).toContain(json ? '{"state":"failed"}' : 'Feedback opens soon');
+    expect(body).not.toContain('<form');
+  }
+});
+
 it('checks addresses only for a sensible format', () => {
   for (const good of ['a@b.co', 'first.last+tag@sub.example.co.uk', "o'neil@example.test"]) expect(isEmail(good), good).toBe(true);
+  for (const bad of ['a@b..com', 'a..b@c.com', '.a@b.com', 'a.@b.com', 'a@.b.com', 'a@b.com.', 'a@b', '@b.com', 'a@', '..@b.com']) expect(isEmail(bad), bad).toBe(false);
   expect(check({ message: 'x', email: '' })).toBeNull();
 });

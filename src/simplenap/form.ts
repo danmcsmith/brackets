@@ -10,8 +10,11 @@ export const PHONE_MAX = 120;
 export type State = 'ready' | 'missing' | 'long' | 'email' | 'failed' | 'sent';
 export type Values = { kind: Kind; message: string; email: string; phone: string };
 
-export const isEmail = (text: string) =>
-  text.length <= 254 && /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:".]+$/.test(text);
+// Each side of the @ is one or more pieces with single dots between them, and the second side has at least one dot.
+const PIECE = '[^\\s@<>()[\\]\\\\,;:".]+';
+const EMAIL = new RegExp(`^${PIECE}(\\.${PIECE})*@${PIECE}(\\.${PIECE})+$`);
+
+export const isEmail = (text: string) => text.length <= 254 && EMAIL.test(text);
 
 /** The first thing wrong with a message, if there is one. */
 export const check = ({ message, email }: Pick<Values, 'message' | 'email'>): 'missing' | 'long' | 'email' | null => {
@@ -70,3 +73,23 @@ ${escape(values.message)}</textarea>
         </form>
       </div>`;
 };
+
+/** What the page shows while the form is closed. */
+export const closedMarkup = `<h1>Feedback opens soon</h1>
+      <p>The form isn’t ready yet. Please check back.</p>
+      <p class="back"><a href="/simplenap">Back to SimpleNap</a></p>`;
+
+/** The parts of the feedback page that depend on whether the form is open. */
+export const feedbackParts = (open: boolean): Record<string, string> => open
+  ? {
+      form: formMarkup(),
+      feedbackTitle: 'Send feedback about SimpleNap',
+      feedbackAbout: 'Report a problem with SimpleNap or suggest something. Every message goes to the person who makes the app.',
+      feedbackHead: '<script type="module" src="/src/simplenap/feedback.ts"></script>',
+    }
+  : {
+      form: closedMarkup,
+      feedbackTitle: 'Feedback opens soon: SimpleNap',
+      feedbackAbout: 'The form isn’t ready yet. Please check back.',
+      feedbackHead: '<meta name="robots" content="noindex" />',
+    };

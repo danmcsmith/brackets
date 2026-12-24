@@ -10,7 +10,7 @@ const button = form.querySelector('button')!;
 const reason = failed.querySelector('span')!;
 const usualReason = reason.textContent;
 
-// The app opens /simplenap/feedback?app=1.2.0&android=16. Anything that doesn't look like a version is ignored.
+// The app opens /simplenap/feedback?app=1.2&android=16. Anything that doesn't look like a version is ignored.
 const query = new URLSearchParams(location.search);
 const version = (name: string) => query.get(name)?.match(/^[A-Za-z0-9.-]{1,20}$/)?.[0];
 const app = version('app');

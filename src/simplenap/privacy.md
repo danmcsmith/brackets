@@ -79,7 +79,9 @@ date of birth.
 
 If you send the form, we receive what you typed: the type of feedback, your message, your email address if you gave
 one, and the app and Android version. It is sent to us as an email through our email provider (Resend). We use it only
-to answer you and to fix and improve SimpleNap. We do not sell it or use it for advertising.
+to answer you and to fix and improve SimpleNap. We may use an AI assistant (Claude, made by Anthropic) to help us read
+and sort feedback, so please leave out anything you don't want to share, such as your baby's full name. We do not sell
+feedback or use it for advertising.
 
 We delete feedback within 12 months. To have yours deleted sooner, send another message through
 the form with the same email address and ask.

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:draft": "tsc --noEmit && vite build --mode draft",
     "preview": "vite preview",
     "models": "for m in plane rocket satellite balloon; do node scripts/stl-to-glb.mjs $m; done",
     "test": "vitest run"
