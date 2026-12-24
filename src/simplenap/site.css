@@ -165,7 +165,7 @@ textarea:focus-visible, input:not([type='radio']):focus-visible { border-radius:
 .policy h2 { margin: 56px 0 16px; font-size: 1.625rem; line-height: 1.2; letter-spacing: -.02em; }
 .policy :is(p, ul, table) + :is(p, ul, table) { margin-top: 16px; }
 .policy table + p { margin-top: 24px; }
-.policy p a { padding-block: 12px; }
+.policy p a { padding-block: 14px; }
 .policy ul { padding-left: 22px; }
 .policy li { max-width: 36em; margin-top: 10px; }
 .policy strong { color: var(--text); font-weight: 600; }
